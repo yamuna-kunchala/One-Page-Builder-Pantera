@@ -35,26 +35,55 @@
 
   /* ---------- Loading veil ---------- */
   .veil {
-    position: fixed; inset: 0; z-index: 50; display: none;
-    flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    opacity: 0; visibility: hidden;
+    transition: opacity .32s ease, visibility 0s .32s;
     background:
       radial-gradient(1100px 720px at 18% 12%, rgba(114,139,147,.22), transparent 70%),
       radial-gradient(1000px 680px at 84% 88%, rgba(47,126,150,.18), transparent 70%),
       var(--pt-blue);
   }
-  html.veiled .veil { display: flex; animation: veilIn .3s ease both; }
-  @keyframes veilIn { from { opacity: 0; } to { opacity: 1; } }
-  .veil img { height: 36px; animation: veilPulse 1.6s ease-in-out infinite; }
-  @keyframes veilPulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
-  .veil .ring {
-    width: 42px; height: 42px; border-radius: 50%;
-    border: 3px solid rgba(255,255,255,.14); border-top-color: var(--pt-orange);
-    animation: veilSpin .8s linear infinite;
+  html.veiled .veil { opacity: 1; visibility: visible; transition: opacity .32s ease; }
+
+  /* Mark + twin orbiting arcs */
+  .vm { position: relative; width: 116px; height: 116px; display: grid; place-items: center; }
+  .vm .mark {
+    width: 56px; height: 56px;
+    filter: drop-shadow(0 0 16px rgba(254,149,11,.38));
+    animation: markBreath 2.2s ease-in-out infinite;
+  }
+  @keyframes markBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  .vm .vorb {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 4%, rgba(254,149,11,.15) 30%, #FE950B 62%, transparent 70%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));
+    animation: veilSpin 1.05s linear infinite;
+  }
+  .vm .vorb.o2 {
+    inset: 10px; opacity: .85;
+    background: conic-gradient(from 180deg, transparent 8%, rgba(105,190,40,.2) 34%, #69BE28 58%, transparent 68%);
+    animation: veilSpinRev 1.9s linear infinite;
   }
   @keyframes veilSpin { to { transform: rotate(360deg); } }
-  .veil p { color: var(--pt-steel); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+  @keyframes veilSpinRev { to { transform: rotate(-360deg); } }
+
+  .veil .wm { height: 30px; margin-top: 26px; animation: wmPulse 2.4s ease-in-out infinite; }
+  @keyframes wmPulse { 0%,100% { opacity: .95; } 50% { opacity: .6; } }
+
+  .veil p { margin-top: 14px; color: var(--pt-steel); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
   .veil p::after { content: ''; animation: veilDots 1.2s steps(4) infinite; }
   @keyframes veilDots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+  /* Indeterminate progress line */
+  .vbar { width: 150px; height: 3px; margin-top: 18px; border-radius: 99px; background: rgba(255,255,255,.10); overflow: hidden; }
+  .vbar i {
+    display: block; height: 100%; width: 42%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--pt-orange), var(--pt-green));
+    animation: vslide 1.25s cubic-bezier(.45,.05,.55,.95) infinite;
+  }
+  @keyframes vslide { 0% { transform: translateX(-110%); } 100% { transform: translateX(380%); } }
 
   /* ---------- Ambient navy backdrop ---------- */
   .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -554,9 +583,14 @@
 </div>
 
 <div class="veil" id="veil" aria-hidden="true">
-  <img src="assets/panterra-horizontal-white.svg" alt="PanTerra Networks">
-  <div class="ring"></div>
+  <div class="vm">
+    <span class="vorb"></span>
+    <span class="vorb o2"></span>
+    <img class="mark" src="assets/swirl-color.svg" alt="">
+  </div>
+  <img class="wm" src="assets/panterra-horizontal-white.svg" alt="PanTerra Networks">
   <p id="veilmsg">Signing you in</p>
+  <div class="vbar"><i></i></div>
 </div>
 
 <script>

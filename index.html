@@ -11,8 +11,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 <style>html.auth-pending body{visibility:hidden}
-html.auth-pending::before{content:"";position:fixed;inset:0;background:#0F1B31 url("assets/panterra-horizontal-white.svg") no-repeat center calc(50% - 62px)/190px auto;z-index:99998}
-html.auth-pending::after{content:"";position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(254,149,11,.18);border-top-color:#FE950B;z-index:99999;animation:ptbSpin .7s linear infinite}
+html.auth-pending::before{content:"";position:fixed;inset:0;z-index:99998;background:
+url("assets/swirl-color.svg") no-repeat center calc(50% - 46px)/54px auto,
+url("assets/panterra-horizontal-white.svg") no-repeat center calc(50% + 72px)/170px auto,
+radial-gradient(1000px 640px at 22% 14%, rgba(114,139,147,.22), transparent 70%),
+radial-gradient(900px 580px at 82% 86%, rgba(47,126,150,.18), transparent 70%),
+#0F1B31}
+html.auth-pending::after{content:"";position:fixed;left:50%;top:calc(50% - 46px);width:106px;height:106px;margin:-53px 0 0 -53px;border-radius:50%;background:conic-gradient(from 0deg, transparent 4%, rgba(254,149,11,.15) 30%, #FE950B 62%, transparent 70%);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));z-index:99999;animation:ptbSpin 1.05s linear infinite}
 @keyframes ptbSpin{to{transform:rotate(360deg)}}</style>
 <script>document.documentElement.classList.add("auth-pending");PTB.requireAuth().then(function(){document.documentElement.classList.remove("auth-pending");});</script>
 <style>
