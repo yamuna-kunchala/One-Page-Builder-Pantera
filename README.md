@@ -1,4 +1,4 @@
-# One Page Builder — Pantera
+# PanTerra Partner Builder
 
 A suite of co-branded one-pager builders behind a shared homepage with sidebar navigation, a card-based launcher, and light/dark theme support.
 

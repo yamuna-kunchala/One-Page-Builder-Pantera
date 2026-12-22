@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — PanTerra Partner Builder</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
+<style>
+  :root {
+    --pt-blue: #0F1B31;
+    --pt-steel: #C6DAE2;
+    --pt-orange: #FE950B;
+    --pt-green: #69BE28;
+    --pt-columbia: #728B93;
+    --pt-raisin: #232323;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; font-family: 'Montserrat', system-ui, sans-serif; }
+
+  body {
+    min-height: 100vh;
+    background: var(--pt-blue);
+    overflow: hidden;
+  }
+
+  /* ---------- Ambient navy backdrop ---------- */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg::before {
+    content: '';
+    position: absolute; width: 1100px; height: 720px; left: -300px; top: -280px;
+    background: radial-gradient(closest-side, rgba(114,139,147,.30), transparent 72%);
+  }
+  .bg::after {
+    content: '';
+    position: absolute; width: 1050px; height: 680px; right: -280px; bottom: -320px;
+    background: radial-gradient(closest-side, rgba(47,126,150,.24), transparent 72%);
+  }
+  .bg .bgwm { position: absolute; opacity: .06; animation: spin 120s linear infinite; }
+  .bg .w1 { width: 900px; height: 900px; right: -280px; top: -320px; }
+  .bg .w2 { width: 620px; height: 620px; left: -240px; bottom: -280px; opacity: .045; animation-direction: reverse; animation-duration: 150s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- Unified floating card ---------- */
+  .wrap {
+    position: fixed; inset: 0;
+    z-index: 1;
+    display: flex;
+    padding: 24px;
+    overflow-y: auto;
+  }
+  .shell {
+    margin: auto;
+    width: min(880px, 100%);
+    display: flex;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 40px 100px rgba(2,8,20,.55);
+    animation: rise .55s cubic-bezier(.2,.9,.3,1.05) .08s both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Left — brand panel ---------- */
+  .bside {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 36px;
+    background: rgba(198,218,226,.07);
+    border-right: 1px solid rgba(198,218,226,.10);
+  }
+  .brow { display: flex; align-items: center; gap: 13px; }
+  .brow img { height: 32px; display: block; }
+  .brow span { font-size: 9.5px; font-weight: 600; letter-spacing: .24em; color: var(--pt-steel); opacity: .85; padding-left: 13px; border-left: 1px solid rgba(198,218,226,.3); }
+  .bside .eyebrow { margin-top: 30px; font-size: 9.5px; font-weight: 600; letter-spacing: .28em; color: var(--pt-steel); opacity: .75; }
+  .bside h1 { margin-top: 13px; font-size: clamp(27px, 2.5vw, 34px); line-height: 1.16; letter-spacing: -.02em; font-weight: 700; color: #fff; }
+  .bside h1 em { font-style: normal; color: var(--pt-green); }
+  .bside .copy { margin-top: 11px; font-size: 13px; line-height: 1.6; color: rgba(198,218,226,.85); max-width: 330px; }
+
+  /* ---------- Fanned glass PDF cards ---------- */
+  .fan {
+    position: relative;
+    height: 205px;
+    margin-top: 30px;
+    perspective: 1100px;
+  }
+  .fandeck {
+    position: absolute; inset: 0;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.2,.9,.3,1);
+  }
+  .orbit {
+    position: absolute; left: 50%; top: 60%; transform: translate(-50%,-50%);
+    width: 290px; height: 130px;
+    border: 1px solid rgba(198,218,226,.13);
+    border-radius: 50%;
+    animation: spin 90s linear infinite;
+  }
+  .glow {
+    position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%);
+    width: 290px; height: 60px;
+    background: radial-gradient(closest-side, rgba(105,190,40,.26), transparent 70%);
+    filter: blur(4px);
+  }
+  .fcard {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 150px; height: 192px;
+    margin-left: -75px; margin-top: -96px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(2,8,20,.5);
+    animation: floaty 7s ease-in-out infinite;
+  }
+  .fcard::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 42%);
+    pointer-events: none;
+  }
+  .fcard::before {
+    content: '';
+    position: absolute; top: 0; bottom: 0; left: -60%; width: 38%; z-index: 3;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-18deg);
+    animation: fshine 4.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .fcard.f-mid::before { animation-delay: .5s; }
+  .fcard.f-right::before { animation-delay: 1s; }
+  @keyframes fshine { 0%,62% { left: -60%; } 100% { left: 150%; } }
+  .fcard.f-left  { transform: rotate(-7deg) translate(-58px, 8px); animation-delay: -1.6s; }
+  .fcard.f-right { transform: rotate(7deg) translate(58px, 8px); animation-delay: -3.4s; }
+  .fcard.f-mid   { transform: translate(0, -6px); z-index: 2; box-shadow: 0 22px 54px rgba(2,8,20,.6); }
+  @keyframes floaty {
+    0%,100% { margin-top: -96px; }
+    50%     { margin-top: -104px; }
+  }
+  .fcard .fbar { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+  .fcard .flogo { position: absolute; top: 12px; right: 12px; width: 50px; }
+  .fcard .ftag {
+    position: absolute; top: 15px; left: 12px;
+    font-size: 6.5px; font-weight: 700; letter-spacing: .14em;
+    color: var(--pt-columbia);
+  }
+  .fcard .ftitle { position: absolute; top: 33px; left: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: -.01em; color: var(--pt-raisin); }
+  .fcard .fimg { position: absolute; top: 52px; left: 12px; right: 12px; height: 54px; border-radius: 5px; overflow: hidden; }
+  .fcard .fimg img { position: absolute; width: 126px; height: 126px; left: -38px; top: -42px; opacity: .30; }
+  .fcard .fimg svg { position: absolute; right: 8px; bottom: 8px; width: 12px; height: 12px; color: #fff; opacity: .9; }
+  .fcard .line { position: absolute; left: 12px; height: 4px; border-radius: 2px; background: #DCE5EA; }
+  .fcard .line.hl { background: var(--pt-blue); opacity: .16; height: 5px; }
+  .fcard .fband {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 32px;
+    background: var(--pt-blue);
+  }
+  .fcard .fband::before {
+    content: ''; position: absolute; left: 11px; top: 8px;
+    width: 52px; height: 4px; border-radius: 2px; background: rgba(198,218,226,.75);
+  }
+  .fcard .fband::after {
+    content: ''; position: absolute; left: 11px; top: 17px;
+    width: 36px; height: 3px; border-radius: 2px; background: rgba(198,218,226,.35);
+  }
+  .fcard .pdf {
+    position: absolute; bottom: 9px; right: 9px; z-index: 1;
+    font-size: 7px; font-weight: 700; letter-spacing: .1em;
+    color: var(--pt-blue);
+    background: var(--pt-orange);
+    padding: 2px 6px; border-radius: 3px;
+  }
+
+  /* ---------- Right — form ---------- */
+  .bside { position: relative; z-index: 1; transition: transform .65s cubic-bezier(.68,0,.24,1); }
+  .fside {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+    display: grid;
+    background: #fff;
+    padding: 36px 40px 30px;
+    box-shadow: 0 0 44px rgba(2,8,20,.28);
+    transition: transform .65s cubic-bezier(.68,0,.24,1);
+  }
+  .pane {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: opacity .4s ease, transform .4s ease, visibility 0s .4s;
+  }
+  .pane-up { opacity: 0; visibility: hidden; transform: translateX(34px); pointer-events: none; }
+  .shell.up .pane-up {
+    opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    transition: opacity .45s ease .28s, transform .45s ease .28s, visibility 0s;
+  }
+  .shell.up .pane-in { opacity: 0; visibility: hidden; transform: translateX(-34px); pointer-events: none; }
+  @media (min-width: 761px) {
+    .shell.up .fside { transform: translateX(-100%); }
+    .shell.up .bside { transform: translateX(100%); border-right: none; border-left: 1px solid rgba(198,218,226,.10); }
+  }
+  .fside h2 { text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--pt-raisin); }
+  .fside .sub { margin-top: 4px; text-align: center; font-size: 12px; color: var(--pt-columbia); }
+
+  form { margin-top: 18px; }
+  .field + .field { margin-top: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: var(--pt-raisin); margin-bottom: 5px; }
+  .control { position: relative; }
+  .control svg.lead {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; color: var(--pt-columbia);
+    transition: color .15s; pointer-events: none;
+  }
+  input {
+    width: 100%;
+    font: 13.5px 'Montserrat', sans-serif;
+    padding: 10px 38px 10px 36px;
+    border: 1px solid var(--pt-steel);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--pt-raisin);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder { color: var(--pt-columbia); opacity: .65; }
+  input:focus { outline: none; border-color: var(--pt-blue); box-shadow: 0 0 0 3px rgba(15,27,49,.10); }
+  .control:focus-within svg.lead { color: var(--pt-blue); }
+  .peek {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    width: 28px; height: 28px; padding: 0;
+    display: grid; place-items: center;
+    color: var(--pt-columbia); border-radius: 50%;
+    transition: color .15s, background .15s;
+  }
+  .peek:hover { color: var(--pt-blue); background: rgba(15,27,49,.06); }
+  .peek svg { width: 17px; height: 17px; display: block; }
+  .peek svg .off { display: none; }
+  .peek.open svg .on { display: none; }
+  .peek.open svg .off { display: block; }
+
+  .err, .okm { display: none; margin-top: 16px; padding: 12px 15px; border-radius: 14px;
+    font-size: 12.5px; font-weight: 600; line-height: 1.5; align-items: center; gap: 12px; }
+  .err {
+    background: linear-gradient(135deg, #fff6f4, #fdecea);
+    border: 1px solid #f3beb4; color: #a92419;
+    box-shadow: 0 10px 26px -12px rgba(179,38,30,.5), inset 0 1px 0 rgba(255,255,255,.7); }
+  .okm {
+    background: linear-gradient(135deg, #f1faf3, #e9f7ec);
+    border: 1px solid #b7e0c3; color: #1e7d3a;
+    box-shadow: 0 10px 26px -12px rgba(30,125,58,.4), inset 0 1px 0 rgba(255,255,255,.7); }
+  .err::before, .okm::before {
+    content: ''; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px;
+    background-position: center; background-repeat: no-repeat; background-size: 18px; }
+  .err::before {
+    background-color: #fddcd5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3261e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+    box-shadow: inset 0 0 0 1px rgba(179,38,30,.12); }
+  .okm::before {
+    background-color: #d9f0df;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e7d3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+    box-shadow: inset 0 0 0 1px rgba(30,125,58,.12); }
+  .err[style*="block"] { display: flex; animation: errPop .4s cubic-bezier(.2,1.4,.3,1) both, errTremble .55s .15s; }
+  .okm[style*="block"] { display: flex; animation: errPop .45s cubic-bezier(.2,1.4,.3,1) both; }
+  @keyframes errPop { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
+  @keyframes errTremble { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+  .shell.shake { animation: rise .55s cubic-bezier(.2,.9,.3,1.05) .08s both, shake .4s .1s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+  }
+
+  button.signin {
+    margin-top: 16px;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font: 600 14px 'Montserrat', sans-serif;
+    background: var(--pt-orange);
+    color: var(--pt-blue);
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s, filter .15s;
+  }
+  button.signin::after {
+    content: '';
+    position: absolute; top: 0; bottom: 0; left: -45%; width: 34%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.45), transparent);
+    transform: skewX(-18deg);
+    pointer-events: none;
+  }
+  @keyframes shine { from { left: -45%; } to { left: 135%; } }
+  button.signin:hover::after { animation: shine .8s ease-in-out; }
+  button.signin:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(254,149,11,.35); filter: brightness(1.04); }
+  button.signin:active { transform: translateY(0); }
+  button.signin.ok { background: var(--pt-green); color: #fff; }
+  button.signin.ok::after { display: none; }
+
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 24px;
+    font-size: 10px; font-weight: 600; letter-spacing: .12em;
+    color: var(--pt-columbia);
+  }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--pt-steel); opacity: .55; }
+
+  button.google {
+    margin-top: 14px;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font: 600 13.5px 'Montserrat', sans-serif;
+    background: #fff;
+    color: var(--pt-raisin);
+    border: 1px solid var(--pt-steel);
+    border-radius: 10px;
+    padding: 11px;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .12s, opacity .15s;
+  }
+  button.google::after {
+    content: '';
+    position: absolute; top: 0; bottom: 0; left: -45%; width: 34%;
+    background: linear-gradient(105deg, transparent, rgba(15,27,49,.09), transparent);
+    transform: skewX(-18deg);
+    pointer-events: none;
+  }
+  button.google:hover::after { animation: shine .8s ease-in-out; }
+  button.google:hover { border-color: var(--pt-blue); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,27,49,.10); }
+  button.google:active { transform: translateY(0); }
+  button.google svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .signup { margin-top: 26px; text-align: center; font-size: 12px; color: var(--pt-columbia); }
+  .signup a { color: var(--pt-blue); font-weight: 600; cursor: pointer; text-decoration: none; }
+  .signup a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .note { margin-top: 12px; text-align: center; font-size: 10.5px; color: var(--pt-columbia); opacity: .85; }
+  .note b { color: var(--pt-raisin); font-weight: 600; }
+
+  /* ---------- Stacked layout ---------- */
+  @media (max-width: 760px) {
+    body { overflow-y: auto; }
+    .wrap { position: absolute; min-height: 100%; height: auto; padding: 16px; }
+    .shell { flex-direction: column; }
+    .bside { padding: 28px 26px; border-right: none; border-bottom: 1px solid rgba(198,218,226,.10); }
+    .fan { display: none; }
+    .fside { padding: 28px 26px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shell { animation: none; }
+    .bg .bgwm, .orbit, button.signin::after, button.google::after { animation: none; }
+    .fcard { animation: none; }
+    .fcard.f-left { transform: rotate(-7deg) translate(-58px, 8px); }
+    .fcard.f-right { transform: rotate(7deg) translate(58px, 8px); }
+    .fcard.f-mid { transform: translate(0, -6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <img class="bgwm w1" src="assets/swirl-white.svg" alt="">
+  <img class="bgwm w2" src="assets/swirl-white.svg" alt="">
+</div>
+
+<div class="wrap">
+  <div class="shell" id="shell">
+
+    <!-- Brand side -->
+    <aside class="bside">
+      <div class="brow">
+        <img src="assets/panterra-horizontal-reverse.svg" alt="PanTerra">
+        <span>PARTNER PORTAL</span>
+      </div>
+      <p class="eyebrow">ONE-PAGER BUILDERS</p>
+      <h1>On-brand collateral.<br><em>Ready in minutes.</em></h1>
+      <p class="copy">Create, customize and share professional co-branded one-pagers.</p>
+      <div class="fan" id="fan">
+        <div class="fandeck" id="fandeck">
+          <div class="orbit"></div>
+          <div class="glow"></div>
+          <div class="fcard f-left">
+            <i class="fbar" style="background:#FE950B"></i>
+            <img class="flogo" src="assets/panterra-horizontal-color.svg" alt="">
+            <span class="ftag">ONE-PAGER</span>
+            <div class="ftitle">Luna AI</div>
+            <div class="fimg" style="background:rgba(114,139,147,.35)">
+              <img src="assets/swirl-white.svg" alt="">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h7"/></svg>
+            </div>
+            <div class="line hl" style="top:116px;width:52%"></div>
+            <div class="line" style="top:127px;width:72%"></div>
+            <div class="line" style="top:137px;width:58%"></div>
+            <div class="line" style="top:147px;width:66%"></div>
+            <div class="fband"></div>
+            <span class="pdf">PDF</span>
+          </div>
+          <div class="fcard f-mid">
+            <i class="fbar" style="background:#69BE28"></i>
+            <img class="flogo" src="assets/panterra-horizontal-color.svg" alt="">
+            <span class="ftag">ONE-PAGER</span>
+            <div class="ftitle">Streams AI</div>
+            <div class="fimg" style="background:rgba(105,190,40,.30)">
+              <img src="assets/swirl-white.svg" alt="">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h7"/></svg>
+            </div>
+            <div class="line hl" style="top:116px;width:56%"></div>
+            <div class="line" style="top:127px;width:74%"></div>
+            <div class="line" style="top:137px;width:62%"></div>
+            <div class="line" style="top:147px;width:56%"></div>
+            <div class="fband"></div>
+            <span class="pdf">PDF</span>
+          </div>
+          <div class="fcard f-right">
+            <i class="fbar" style="background:#728B93"></i>
+            <img class="flogo" src="assets/panterra-horizontal-color.svg" alt="">
+            <span class="ftag">ONE-PAGER</span>
+            <div class="ftitle">Integrations</div>
+            <div class="fimg" style="background:rgba(78,101,148,.4)">
+              <img src="assets/swirl-white.svg" alt="">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h7"/></svg>
+            </div>
+            <div class="line hl" style="top:116px;width:48%"></div>
+            <div class="line" style="top:127px;width:68%"></div>
+            <div class="line" style="top:137px;width:60%"></div>
+            <div class="line" style="top:147px;width:70%"></div>
+            <div class="fband"></div>
+            <span class="pdf">PDF</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Form side -->
+    <main class="fside">
+      <div class="pane pane-in" id="paneIn">
+      <h2>Welcome to the Portal</h2>
+      <p class="sub">Please enter your details to continue.</p>
+      <div class="err" id="err">Those credentials don’t match — try again.</div>
+
+      <form id="f" autocomplete="off">
+        <div class="field">
+          <label for="em">Email</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            <input type="email" id="em" placeholder="Enter your email" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pw">Password</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="pw" placeholder="Enter your password" required>
+            <button type="button" class="peek" id="peek" aria-label="Show password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="on"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></g><g class="off"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></g></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <button class="signin" id="btn" form="f" type="submit">Sign in</button>
+
+      <div class="divider"><span>OR CONTINUE WITH</span></div>
+      <button class="google" id="gbtn" type="button">
+        <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        Continue with Google
+      </button>
+
+      <p class="signup">Don’t have an account? <a id="sup">Sign up</a></p>
+      <p class="note">Partner access is restricted to <b>@panterranetworks.com</b> accounts.</p>
+      </div>
+
+      <div class="pane pane-up" id="paneUp">
+      <h2>Create your account</h2>
+      <p class="sub">Join the portal to start building.</p>
+      <div class="err" id="err2">Something went wrong — try again.</div>
+      <div class="okm" id="okm">Account created — check your inbox to confirm your email, then sign in.</div>
+
+      <form id="f2" autocomplete="off">
+        <div class="field">
+          <label for="nm">Full name</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="nm" placeholder="Enter your name" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="em2">Email</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+            <input type="email" id="em2" placeholder="Enter your email" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pw2">Password</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="pw2" placeholder="Create a password (6+ characters)" required minlength="6">
+            <button type="button" class="peek" id="peek2" aria-label="Show password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="on"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></g><g class="off"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></g></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <button class="signin" id="btn2" form="f2" type="submit">Create account</button>
+
+      <p class="signup">Already have an account? <a id="sin">Sign in</a></p>
+      <p class="note">Partner access is restricted to <b>@panterranetworks.com</b> accounts.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+
+  const DEMO = { em: 'partner@demo.com', pw: 'panterra' };
+  const $ = id => document.getElementById(id);
+  const errEl = $('err');
+
+  // Resolve any session that landed here (OAuth callback or prior sign-in).
+  function domainErr() {
+    errEl.textContent = 'Access is restricted to PanTerra accounts (@panterranetworks.com).';
+    errEl.style.display = 'block';
+  }
+  PTB.landingCheck().then(r => {
+    if (r === 'ok' || r === 'demo') location.replace('index.html');
+    else if (r === 'rejected') domainErr();
+  });
+
+  // Also honour a bounced ?err=domain from the protected pages.
+  if (new URLSearchParams(location.search).get('err') === 'domain') domainErr();
+
+  // Subtle 3D parallax on the card fan.
+  const fan = $('fan'), deck = $('fandeck');
+  if (fan && deck && matchMedia('(pointer:fine)').matches) {
+    fan.addEventListener('mousemove', e => {
+      const r = fan.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5;
+      const y = (e.clientY - r.top) / r.height - .5;
+      deck.style.transform = 'rotateY(' + (x * 14) + 'deg) rotateX(' + (-y * 10) + 'deg)';
+    });
+    fan.addEventListener('mouseleave', () => { deck.style.transform = ''; });
+  }
+
+  function goGoogle() {
+    const b = $('gbtn');
+    b.disabled = true; b.style.opacity = .55;
+    errEl.style.display = 'none';
+    PTB.signInWithGoogle().catch(e => {
+      errEl.textContent = e.message || 'Google sign-in failed — try again.';
+      errEl.style.display = 'block';
+      b.disabled = false; b.style.opacity = 1;
+    });
+  }
+  $('gbtn').onclick = goGoogle;
+
+  // Slide the panels to swap sign-in ↔ sign-up.
+  const shell = $('shell');
+  $('sup').onclick = () => { errEl.style.display = 'none'; shell.classList.add('up'); };
+  $('sin').onclick = () => { $('err2').style.display = 'none'; shell.classList.remove('up'); };
+
+  // Shake the whole card whenever an error banner pops.
+  [errEl, $('err2')].forEach(el => {
+    new MutationObserver(() => {
+      if (el.style.display === 'block') {
+        shell.classList.remove('shake'); void shell.offsetWidth;
+        shell.classList.add('shake');
+        setTimeout(() => shell.classList.remove('shake'), 750);
+      }
+    }).observe(el, { attributes: true, attributeFilter: ['style'] });
+  });
+
+  const togglePeek = (btnId, inpId) => {
+    const b = $(btnId), p = $(inpId);
+    p.type = p.type === 'password' ? 'text' : 'password';
+    b.classList.toggle('open', p.type === 'text');
+    b.setAttribute('aria-label', p.type === 'password' ? 'Show password' : 'Hide password');
+  };
+  $('peek').onclick = () => togglePeek('peek', 'pw');
+  $('peek2').onclick = () => togglePeek('peek2', 'pw2');
+
+  $('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const em = $('em').value.trim().toLowerCase(), pw = $('pw').value, b = $('btn');
+    const fail = msg => {
+      const c = $('shell');
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+      c.classList.remove('shake');
+      void c.offsetWidth;
+      c.classList.add('shake');
+      b.disabled = false; b.style.opacity = 1;
+      b.textContent = 'Sign in';
+    };
+    errEl.style.display = 'none';
+    b.disabled = true; b.style.opacity = .55;
+    b.textContent = 'Signing in…';
+
+    // Real Supabase sign-in first; the demo account is a real user there.
+    PTB.signInWithPassword(em, pw).then(() => {
+      localStorage.removeItem('ptb-auth'); // session lives in Supabase
+      b.classList.add('ok');
+      b.textContent = 'Welcome — loading builders…';
+      setTimeout(() => location.replace('index.html'), 600);
+    }).catch(ex => {
+      // Offline/demo fallback: demo creds still work without a session.
+      if (em === DEMO.em && pw === (localStorage.getItem('ptb-pw') || DEMO.pw)) {
+        b.classList.add('ok');
+        b.textContent = 'Welcome — loading builders…';
+        localStorage.setItem('ptb-auth', '1');
+        localStorage.setItem('ptb-email', em);
+        setTimeout(() => location.replace('index.html'), 600);
+      } else {
+        fail(ex && ex.code === 'domain' ? ex.message : (ex && ex.message && /invalid|credentials/i.test(ex.message) ? 'Those credentials don’t match — try again.' : (ex && ex.message) || 'Sign-in failed — try again.'));
+      }
+    });
+  });
+
+  // Sign-up submit.
+  $('f2').addEventListener('submit', e => {
+    e.preventDefault();
+    const nm = $('nm').value.trim(), em = $('em2').value.trim().toLowerCase(), pw = $('pw2').value;
+    const b = $('btn2'), err2 = $('err2'), okm = $('okm');
+    const fail = msg => {
+      err2.textContent = msg;
+      err2.style.display = 'block'; okm.style.display = 'none';
+      shell.classList.remove('shake'); void shell.offsetWidth; shell.classList.add('shake');
+      b.disabled = false; b.style.opacity = 1;
+      b.textContent = 'Create account';
+    };
+    err2.style.display = 'none'; okm.style.display = 'none';
+    if (nm.length < 2) { fail('Please enter your name.'); return; }
+    if (pw.length < 6) { fail('Password must be at least 6 characters.'); return; }
+    b.disabled = true; b.style.opacity = .55;
+    b.textContent = 'Creating account…';
+
+    PTB.signUp(nm, em, pw).then(res => {
+      if (res && res.session) {
+        localStorage.removeItem('ptb-auth');
+        b.classList.add('ok');
+        b.textContent = 'Welcome — loading builders…';
+        setTimeout(() => location.replace('index.html'), 600);
+      } else {
+        b.disabled = false; b.style.opacity = 1;
+        b.textContent = 'Create account';
+        okm.style.display = 'block';
+        setTimeout(() => shell.classList.remove('up'), 2600);
+      }
+    }).catch(ex => {
+      fail(ex && ex.code === 'domain' ? ex.message : (ex && ex.message) || 'Sign-up failed — try again.');
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,102 +1,170 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>One Pager Builders</title>
-<script>
-  // Apply saved theme before first paint to avoid a flash.
-  (function () {
-    var t = localStorage.getItem('opb-theme');
-    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-  })();
-</script>
+<title>PanTerra Partner Builder</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="auth.js"></script>
+<style>html.auth-pending body{visibility:hidden}
+html.auth-pending::before{content:"";position:fixed;inset:0;background:#f8f7f5;z-index:99998}
+html.auth-pending::after{content:"";position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(254,149,11,.18);border-top-color:#FE950B;z-index:99999;animation:ptbSpin .7s linear infinite}
+@keyframes ptbSpin{to{transform:rotate(360deg)}}</style>
+<script>document.documentElement.classList.add("auth-pending");PTB.requireAuth().then(function(){document.documentElement.classList.remove("auth-pending");});</script>
 <style>
   :root {
     --sidebar-w: 268px;
     --transition: background .2s ease, color .2s ease, border-color .2s ease;
+    --pt-blue: #0F1B31;
+    --pt-steel: #C6DAE2;
+    --pt-orange: #FE950B;
+    --pt-green: #69BE28;
+    --pt-green-2: #A9C437;
+    --pt-columbia: #728B93;
+    --pt-raisin: #232323;
+    --pt-gold: #EAC17D;
   }
 
-  html[data-theme="light"] {
-    --accent: #e8590c;
-    --sidebar-bg: #ffffff;
-    --sidebar-hover: #f6f3f0;
-    --sidebar-active-bg: #fdf0e4;
-    --sidebar-text: #3c4157;
-    --sidebar-muted: #8a8fa8;
-    --body-bg: #f8f7f5;
-    --border: #e8e4de;
-    --text-primary: #242124;
-    --text-secondary: #6f6a66;
+  :root {
+    --accent: var(--pt-orange);
+    --sidebar-bg: #0B1526;
+    --sidebar-hover: rgba(198,218,226,.09);
+    --sidebar-active-bg: rgba(198,218,226,.14);
+    --sidebar-text: var(--pt-steel);
+    --sidebar-text-strong: #ffffff;
+    --sidebar-muted: rgba(198,218,226,.62);
+    --sidebar-border: rgba(198,218,226,.16);
+    --body-bg: #ffffff;
+    --field-bg: #f2f6f9;
+    --border: #e0e9ee;
+    --text-primary: var(--pt-raisin);
+    --text-secondary: var(--pt-columbia);
     --card-bg: #ffffff;
-    --card-icon-bg: #fdf0e4;
-    --card-shadow: rgba(90,52,20,.09);
-    --scrim: rgba(30,25,20,.35);
-    --toggle-bg: #f1f4f9;
-  }
-
-  html[data-theme="dark"] {
-    --accent: #ff8a3d;
-    --sidebar-bg: #1a1c29;
-    --sidebar-hover: #232633;
-    --sidebar-active-bg: #3a2b1e;
-    --sidebar-text: #b9bdd4;
-    --sidebar-muted: #6d7190;
-    --body-bg: #12141f;
-    --border: #2a2d3e;
-    --text-primary: #eceef7;
-    --text-secondary: #9a9eb8;
-    --card-bg: #1a1c29;
-    --card-icon-bg: #3a2b1e;
-    --card-shadow: rgba(0,0,0,.35);
-    --scrim: rgba(0,0,0,.5);
-    --toggle-bg: #232633;
+    --card-icon-bg: #ffffff;
+    --card-shadow: rgba(15,27,49,.10);
+    --scrim: rgba(15,27,49,.45);
+    --hero-eyebrow-bg: var(--pt-green);
+    --hero-bg: #f8fbfc;
+    --hero-title: var(--pt-blue);
+    --hero-copy: var(--pt-columbia);
+    --hero-tex-opacity: .12;
+    --hero-wm-opacity: .12;
+    --nav-ic-bg: rgba(198,218,226,.07);
+    --nav-ic-active-bg: rgba(254,149,11,.14);
+    --chip-bg: #ffffff;
+    --chip-border: #e0e9ee;
+    --chip-text: var(--pt-columbia);
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  html, body { height: 100%; font-family: 'Montserrat', system-ui, -apple-system, sans-serif; }
   body { display: flex; background: var(--body-bg); overflow: hidden; transition: var(--transition); }
 
   /* ---------- Sidebar ---------- */
   .sidebar {
     width: var(--sidebar-w);
     flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
     background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
     color: var(--sidebar-text);
     display: flex;
     flex-direction: column;
     height: 100vh;
-    transition: transform .25s ease, var(--transition);
+    transition: width .25s ease, transform .25s ease;
     z-index: 50;
   }
+  .sidebar .texcircle {
+    position: absolute;
+    left: -110px; bottom: -80px;
+    width: 240px; height: 240px;
+    border: 2px solid var(--pt-columbia);
+    border-radius: 50%;
+    opacity: .14;
+    pointer-events: none;
+  }
   .sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 22px 20px;
-    border-bottom: 1px solid var(--border);
+    display: block;
+    padding: 20px 18px 14px;
+    position: relative;
+    z-index: 1;
   }
-  .brand-mark {
-    width: 38px; height: 38px;
-    flex-shrink: 0;
-    border-radius: 10px;
-    background: var(--accent);
+  .sidebar-brand .brand-full { display: block; width: 152px; height: auto; }
+  .sidebar-brand .brand-mark { display: none; width: 34px; height: 34px; margin: 0 auto; }
+  .sidebar-brand .portal-label {
+    margin-top: 9px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .22em;
+    color: var(--sidebar-muted);
+  }
+  .sidebar-brand::after {
+    content: "";
+    position: absolute;
+    left: 18px; right: 18px; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(254,149,11,.55), rgba(126,166,255,.4) 55%, rgba(254,149,11,0) 95%);
+  }
+  .collapse-btn {
+    position: absolute;
+    top: 20px; right: 14px;
+    width: 26px; height: 26px;
     display: flex; align-items: center; justify-content: center;
-    color: #fff;
+    background: var(--nav-ic-bg);
+    border: 1px solid var(--sidebar-border);
+    border-radius: 8px;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    transition: color .15s, background .15s;
   }
-  .sidebar-brand h1 { font-size: 15.5px; font-weight: 700; color: var(--text-primary); letter-spacing: .2px; }
-  .sidebar-brand p { font-size: 12px; color: var(--sidebar-muted); margin-top: 2px; }
+  .collapse-btn:hover { color: var(--sidebar-text-strong); background: var(--sidebar-hover); }
+  .collapse-btn svg { width: 15px; height: 15px; transition: transform .25s ease; }
 
-  .nav { flex: 1; overflow-y: auto; padding: 16px 12px; }
+
+  .nav { flex: 1; overflow-y: auto; padding: 14px 12px; position: relative; z-index: 1; }
+  .home, .settings-view, .nav { scrollbar-width: none; -ms-overflow-style: none; }
+  .home::-webkit-scrollbar, .settings-view::-webkit-scrollbar, .nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .nav-label {
-    font-size: 11px;
+    font-size: 10.5px;
     text-transform: uppercase;
     letter-spacing: .8px;
     font-weight: 600;
     color: var(--sidebar-muted);
-    padding: 12px 12px 8px;
+    padding: 10px 12px 7px;
   }
+  .nav-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 7px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    font-weight: 600;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    transition: color .15s;
+  }
+  .nav-toggle:hover { color: var(--sidebar-text-strong); }
+  .nav-toggle .chev {
+    width: 13px; height: 13px;
+    transition: transform .25s ease;
+  }
+  .nav-toggle.closed .chev { transform: rotate(-90deg); }
+  .nav-group {
+    overflow: hidden;
+    max-height: 320px;
+    transition: max-height .3s ease, opacity .22s ease;
+  }
+  .nav-group.closed { max-height: 0; opacity: 0; }
   .nav-item {
     display: flex;
     align-items: center;
@@ -105,18 +173,49 @@
     padding: 10px 12px;
     margin-bottom: 3px;
     border: none;
-    border-radius: 8px;
+    border-radius: 4px;
     background: transparent;
     color: var(--sidebar-text);
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     font-family: inherit;
     cursor: pointer;
     text-align: left;
+    white-space: nowrap;
     transition: background .15s, color .15s;
   }
-  .nav-item:hover { background: var(--sidebar-hover); color: var(--text-primary); }
-  .nav-item.active { background: var(--sidebar-active-bg); color: var(--accent); font-weight: 600; }
+  .nav-item { position: relative; overflow: hidden; }
+  .nav-item::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(126,166,255,.30), rgba(126,166,255,.10) 45%, transparent 70%),
+      linear-gradient(180deg, rgba(255,255,255,.09), transparent 55%);
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+  }
+  .nav-item:hover::after { opacity: 1; }
+  .nav-item:hover {
+    background: rgba(96,140,220,.13);
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgba(190,215,255,.28),
+      inset 0 -1px 0 rgba(0,0,0,.15),
+      inset 0 0 0 1px rgba(140,175,240,.20),
+      0 4px 14px rgba(20,40,90,.25);
+  }
+  .nav-item.active { background: var(--sidebar-active-bg); color: var(--sidebar-text-strong); font-weight: 600; }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 9px; bottom: 9px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--pt-orange);
+  }
   .nav-item .icon {
     width: 20px; height: 20px;
     flex-shrink: 0;
@@ -124,66 +223,115 @@
     color: var(--sidebar-muted);
     transition: color .15s;
   }
-  .nav-item:hover .icon { color: var(--text-primary); }
-  .nav-item.active .icon { color: var(--accent); }
+  .nav-item:hover .icon { color: var(--sidebar-text-strong); }
+  .nav-item.active .icon { color: var(--pt-orange); }
   .nav-item .icon svg { width: 18px; height: 18px; }
+  .nav-item .txt { overflow: hidden; text-overflow: ellipsis; }
+
+  .min-note {
+    display: flex; align-items: center; gap: 7px;
+    margin: 0 12px 10px;
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--sidebar-muted);
+    position: relative; z-index: 1;
+  }
+  .min-note svg { width: 13px; height: 13px; color: var(--pt-orange); flex-shrink: 0; }
 
   .sidebar-footer {
-    padding: 14px 12px;
-    border-top: 1px solid var(--border);
+    padding: 8px 12px 12px;
+    position: relative;
+    z-index: 1;
   }
-  .theme-toggle {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 10px 12px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--sidebar-text);
-    font-size: 14px;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    text-align: left;
-    transition: background .15s, color .15s;
-  }
-  .theme-toggle:hover { background: var(--sidebar-hover); color: var(--text-primary); }
-  .theme-toggle .icon {
-    width: 20px; height: 20px;
-    flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
+  .sidebar-footer .nav-item { margin-bottom: 6px; }
+  .sidebar-footer .foot-note {
+    padding: 8px 12px 2px;
+    font-size: 10.5px;
+    letter-spacing: .3px;
     color: var(--sidebar-muted);
   }
-  .theme-toggle .icon svg { width: 18px; height: 18px; }
-  .theme-toggle .switch {
-    margin-left: auto;
-    width: 36px; height: 20px;
+  .foot-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    letter-spacing: .3px;
+    color: var(--sidebar-muted);
+    text-decoration: none;
+    border-radius: 6px;
+    transition: color .15s, background .15s;
+  }
+  .foot-link:hover { color: var(--sidebar-text-strong); background: var(--sidebar-hover); }
+  .foot-link svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .foot-link .ext { margin-left: auto; width: 11px; height: 11px; opacity: .6; }
+  .profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--nav-ic-bg);
+    border: 1px solid var(--sidebar-border);
+    transition: border-color .15s, background .15s;
+  }
+  .profile:hover { background: var(--sidebar-hover); border-color: rgba(198,218,226,.28); }
+  .profile .pav {
     flex-shrink: 0;
-    border-radius: 999px;
-    background: var(--toggle-bg);
-    border: 1px solid var(--border);
-    position: relative;
-    transition: background .2s, border-color .2s;
-  }
-  .theme-toggle .switch::after {
-    content: '';
-    position: absolute;
-    top: 2px; left: 2px;
-    width: 14px; height: 14px;
+    width: 32px; height: 32px;
     border-radius: 50%;
-    background: var(--sidebar-muted);
-    transition: transform .2s, background .2s;
+    background: var(--pt-orange);
+    color: var(--pt-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
   }
-  html[data-theme="dark"] .theme-toggle .switch { background: var(--accent); border-color: var(--accent); }
-  html[data-theme="dark"] .theme-toggle .switch::after { transform: translateX(16px); background: #fff; }
-  .theme-toggle .label-dark { display: none; }
-  html[data-theme="dark"] .theme-toggle .label-dark { display: inline; }
-  html[data-theme="dark"] .theme-toggle .label-light { display: none; }
-  .theme-toggle .icon-sun { display: none; }
-  html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-  html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+  .profile .pinfo { min-width: 0; flex: 1; }
+  .profile .pinfo b {
+    display: block;
+    font-size: 12.5px; font-weight: 600;
+    color: var(--sidebar-text-strong);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .profile .pinfo span {
+    display: block;
+    margin-top: 1px;
+    font-size: 10.5px;
+    color: var(--sidebar-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .profile .psignout {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none; border-radius: 7px;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    transition: color .15s, background .15s;
+  }
+  .profile .psignout:hover { color: #fff; background: rgba(198,218,226,.14); }
+  .profile .psignout svg { width: 15px; height: 15px; }
+
+  /* ---------- Icon-only collapsed sidebar ---------- */
+  body.nav-mini .sidebar { width: 76px; }
+  body.nav-mini .sidebar-brand { padding: 20px 14px 14px; }
+  body.nav-mini .brand-full { display: none; }
+  body.nav-mini .brand-mark { display: block; }
+  body.nav-mini .portal-label,
+  body.nav-mini .nav-label,
+  body.nav-mini .nav-toggle .tlabel,
+  body.nav-mini .nav-item .txt,
+  body.nav-mini .min-note,
+  body.nav-mini .foot-link,
+  body.nav-mini .profile .pinfo { display: none; }
+  body.nav-mini .nav-toggle { justify-content: center; padding: 10px 0 7px; }
+  body.nav-mini .nav-item { justify-content: center; padding: 10px 0; }
+  body.nav-mini .nav-item .icon { width: 22px; height: 22px; }
+  body.nav-mini .sidebar-footer { padding: 8px 10px 12px; }
+  body.nav-mini .profile { justify-content: center; padding: 6px; }
+  body.nav-mini .profile .psignout { display: none; }
+  body.nav-mini .collapse-btn { position: static; margin: 14px auto 0; }
+  body.nav-mini .collapse-btn svg { transform: rotate(180deg); }
 
   /* ---------- Main ---------- */
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
@@ -199,54 +347,307 @@
   .home {
     position: absolute; inset: 0;
     overflow-y: auto;
-    padding: 56px 48px;
     background: var(--body-bg);
     transition: var(--transition);
   }
-  .home h2 { font-size: 28px; color: var(--text-primary); font-weight: 700; }
-  .home > p { color: var(--text-secondary); margin: 10px 0 36px; font-size: 15px; max-width: 580px; line-height: 1.55; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 24px;
+    padding: 14px 32px;
+    background: var(--card-bg);
+    transition: var(--transition);
+    position: relative;
+    z-index: 5;
+  }
+  .topbar .greet h1 { font-size: 26px; font-weight: 700; color: var(--text-primary); letter-spacing: -.02em; }
+  .topbar .greet h1 em { font-style: normal; background: linear-gradient(92deg, #FE950B, #ffbe5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .topbar .greet p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+  .topbar .search { flex: 1; max-width: 480px; margin: 0 auto; position: relative; }
+  .topbar .search svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; color: var(--text-secondary); pointer-events: none;
+  }
+  .topbar .search input {
+    width: 100%; font: 13px 'Montserrat', sans-serif;
+    padding: 10px 16px 10px 38px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--field-bg); color: var(--text-primary);
+    transition: border-color .15s, box-shadow .15s, var(--transition);
+  }
+  .topbar .search input::placeholder { color: var(--text-secondary); }
+  .topbar .search input:focus {
+    outline: none; border-color: var(--pt-blue);
+    box-shadow: 0 0 0 3px rgba(15,27,49,.10);
+  }
+  /* User menu */
+  .usermenu { position: relative; flex-shrink: 0; }
+  .uchip {
+    display: flex; align-items: center;
+    padding: 4px;
+    background: #fff; border: 1px solid var(--border); border-radius: 999px;
+    font-family: inherit; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .uchip:hover { border-color: #c8d6df; }
+  .usermenu.open .uchip { border-color: var(--pt-blue); box-shadow: 0 0 0 3px rgba(15,27,49,.08); }
+  .udrop {
+    position: absolute; right: 0; top: calc(100% + 10px);
+    width: 252px; padding: 8px;
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 14px 38px rgba(15,27,49,.18);
+    display: none; z-index: 60;
+  }
+  .usermenu.open .udrop { display: block; }
+  .uhead { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px; }
+  .uhead .avatar { width: 34px; height: 34px; font-size: 14px; }
+  .uinfo b { display: block; font: 600 13.5px 'Montserrat', sans-serif; color: var(--text-primary); }
+  .uinfo span { font-size: 11.5px; color: var(--text-secondary); word-break: break-all; }
+  .uitem {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 10px; border: 0; border-radius: 8px; background: none;
+    font: 500 13px 'Montserrat', sans-serif; color: var(--text-primary);
+    cursor: pointer; text-align: left;
+  }
+  .uitem:hover { background: #f2f6f9; }
+  .uitem svg { width: 15px; height: 15px; color: var(--text-secondary); flex-shrink: 0; }
+  .uitem .sw { margin-left: auto; width: 30px; height: 17px; border-radius: 999px; background: #dfe8ee; position: relative; transition: background .15s; flex-shrink: 0; }
+  .uitem .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .uitem[aria-pressed="true"] .sw { background: var(--pt-green); }
+  .uitem[aria-pressed="true"] .sw::after { left: 15px; }
+  .uitem.danger, .uitem.danger svg { color: #c0392b; }
+  .topbar .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--pt-blue); color: var(--pt-steel);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+    border: 2px solid var(--pt-steel);
+  }
+
+  /* ---------- Hero banner ---------- */
+  .banner {
+    position: relative;
+    margin: 28px 32px 0;
+    background: var(--pt-blue);
+    border-radius: 20px;
+    padding: 44px 48px;
+    overflow: hidden;
+    display: flex; align-items: center; gap: 44px;
+    color: #fff;
+  }
+  .banner .tex {
+    position: absolute;
+    border: 2px solid var(--pt-columbia);
+    border-radius: 50%;
+    opacity: .16;
+    pointer-events: none;
+  }
+  .banner .tex.t1 { width: 400px; height: 400px; right: -140px; top: -200px; }
+  .banner .tex.t2 { width: 240px; height: 240px; left: 34%; bottom: -170px; opacity: .10; }
+  .banner .wm {
+    position: absolute;
+    right: 330px; top: -60px;
+    width: 300px; height: 300px;
+    opacity: .08;
+    pointer-events: none;
+  }
+  .banner .bcopy { position: relative; max-width: 580px; z-index: 1; }
+  .banner .eyebrow {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--pt-steel);
+    margin-bottom: 14px;
+  }
+  .banner h2 {
+    font-size: 36px; line-height: 1.18;
+    letter-spacing: -.02em; font-weight: 700;
+    max-width: 520px;
+  }
+  .banner h2 em {
+    font-style: normal;
+    color: var(--pt-green);
+    position: relative;
+    white-space: nowrap;
+  }
+  .banner h2 em::after {
+    content: '';
+    position: absolute; left: 2px; right: 2px; bottom: -6px;
+    height: 5px; border-radius: 3px;
+    background: var(--pt-green);
+    transform: skewX(-18deg);
+  }
+  .banner .bcopy > p {
+    color: var(--pt-steel);
+    margin-top: 14px;
+    font-size: 14.5px; line-height: 1.6;
+    max-width: 500px; font-weight: 300;
+  }
+  /* CSS one-pager mockup */
+  .sheets { position: relative; flex-shrink: 0; width: 320px; height: 250px; z-index: 1; margin: 0 auto; transform: scale(1.1); }
+  .sheet {
+    position: absolute;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 18px 44px rgba(2,8,20,.5);
+    overflow: hidden;
+    padding: 16px;
+  }
+  .sheet.back { width: 190px; height: 245px; right: 118px; top: 2px; opacity: .8; animation: floatB 7s ease-in-out -1.4s infinite; }
+  .sheet.front { width: 205px; height: 258px; right: 6px; top: -6px; animation: floatF 6s ease-in-out infinite; }
+  .sheet.front::after {
+    content: '';
+    position: absolute; top: -40%; bottom: -40%; left: -30%; width: 60px;
+    background: linear-gradient(100deg, transparent, rgba(254,149,11,.12), rgba(15,27,49,.06), transparent);
+    transform: skewX(-12deg);
+    animation: sweep 5.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes floatF { 0%,100% { transform: rotate(3deg) translateY(0); } 50% { transform: rotate(3.8deg) translateY(-9px); } }
+  @keyframes floatB { 0%,100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(-4.2deg) translateY(7px); } }
+  @keyframes sweep { 0%,55% { left: -30%; } 85%,100% { left: 120%; } }
+  .sheet .row-top { display: flex; align-items: center; justify-content: space-between; }
+  .sheet .row-top img { width: 62px; animation: swirlSpin 16s linear infinite; }
+  @keyframes swirlSpin { to { transform: rotate(360deg); } }
+  .sheet .ylogo {
+    font-size: 7.5px; font-weight: 600; color: var(--pt-columbia);
+    border: 1px solid var(--pt-steel); border-radius: 4px;
+    padding: 3px 7px; display: inline-flex; align-items: center; gap: 4px;
+    animation: chipGlow 3.4s ease-in-out infinite;
+  }
+  @keyframes chipGlow { 0%,100% { border-color: var(--pt-steel); color: var(--pt-columbia); } 50% { border-color: var(--pt-orange); color: var(--pt-orange); } }
+  .sheet .ylogo i { width: 9px; height: 9px; border-radius: 2px; background: var(--pt-steel); display: block; animation: chipDot 3.4s ease-in-out infinite; }
+  @keyframes chipDot { 0%,100% { background: var(--pt-steel); } 50% { background: var(--pt-orange); } }
+  .sheet .ttl { height: 11px; width: 74%; background: var(--pt-blue); border-radius: 3px; margin-top: 16px; }
+  .sheet .ttl.short { width: 52%; margin-top: 6px; }
+  .sheet .ln { height: 5.5px; background: var(--pt-steel); border-radius: 3px; margin-top: 9px; opacity: .75; }
+  .sheet .ln.w90 { width: 90%; } .sheet .ln.w75 { width: 75%; } .sheet .ln.w60 { width: 60%; }
+  .sheet .minis { display: flex; gap: 8px; margin-top: 15px; }
+  .sheet .minis i {
+    width: 38px; height: 28px; border-radius: 5px;
+    background: #eef4f8; border: 1px solid var(--pt-steel);
+    display: block;
+  }
+  .sheet .wedge {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 52px;
+    background: linear-gradient(115deg, var(--pt-blue) 40%, #27527e 130%);
+    clip-path: polygon(0 60%, 100% 22%, 100% 100%, 0 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) { .sheet.back, .sheet.front, .sheet.front::after, .sheet .row-top img, .sheet .ylogo, .sheet .ylogo i { animation: none; } .sheet.back { transform: rotate(-5deg); } .sheet.front { transform: rotate(3deg); } }
+
+  /* Cards field — PanTerra Steel surface */
+  .field {
+    background: var(--field-bg);
+    padding: 30px 32px 56px;
+    min-height: calc(100% - 260px);
+    transition: var(--transition);
+  }
+  .field .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .field .section-head h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -.01em;
+  }
+  .field .section-head span {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
     gap: 20px;
-    max-width: 1040px;
   }
   .card {
+    position: relative;
+    overflow: hidden;
     background: var(--card-bg);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 24px;
+    padding: 22px;
     cursor: pointer;
-    transition: transform .15s, box-shadow .15s, border-color .15s, var(--transition);
+    transition: transform .18s ease, box-shadow .2s ease, border-color .18s ease;
     text-align: left;
     font-family: inherit;
+    display: flex;
+    flex-direction: column;
   }
   .card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 10px 28px var(--card-shadow);
-    border-color: var(--accent);
+    border-color: rgba(254,149,11,.45);
+    box-shadow: 0 14px 30px -12px rgba(15,27,49,.22);
   }
+  .card:focus-visible { outline: 2px solid var(--pt-orange); outline-offset: 2px; }
+  /* hover-reveal actions */
+  .card-actions {
+    position: absolute; top: 12px; right: 12px;
+    display: flex; gap: 6px;
+    opacity: 0; transition: opacity .18s;
+    z-index: 2;
+  }
+  .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
+  .ca-btn {
+    width: 28px; height: 28px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card-bg); color: var(--text-secondary);
+    cursor: pointer; transition: .15s;
+  }
+  .ca-btn svg { width: 13px; height: 13px; }
+  .ca-btn:hover { color: var(--pt-orange); border-color: rgba(254,149,11,.5); }
+  .rename-in {
+    font: inherit; font-size: 16px; font-weight: 600;
+    color: var(--text-primary); width: 100%;
+    border: 0; border-bottom: 2px solid var(--pt-orange);
+    background: transparent; outline: none; padding: 0 0 2px;
+  }
+  .card.hidden-card { display: none; }
   .card .card-icon {
-    width: 44px; height: 44px;
-    border-radius: 11px;
+    width: 46px; height: 46px;
     display: flex; align-items: center; justify-content: center;
     margin-bottom: 16px;
-    background: var(--card-icon-bg);
-    color: var(--accent);
   }
-  .card .card-icon svg { width: 22px; height: 22px; }
+  /* Coming-soon card */
+  .card.soon { border-style: dashed; cursor: default; }
+  .card.soon::after { content: none; }
+  .card.soon:hover { transform: none; box-shadow: none; border-color: var(--border); }
+  .card.soon .card-icon img { opacity: .45; }
+  .card .soon-badge {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 10px; font-weight: 700; letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: #f0f5f8;
+    border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .card .card-icon img { width: 34px; height: 34px; transition: transform .18s ease; }
+  .card:hover .card-icon img { transform: scale(1.1); }
   .card h3 { font-size: 16px; color: var(--text-primary); margin-bottom: 6px; font-weight: 600; }
-  .card p { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+  .card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; flex: 1; }
   .card .open-link {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    align-self: flex-start;
     margin-top: 16px;
-    font-size: 13px;
+    padding: 7px 15px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--pt-orange);
+    border: 1px solid rgba(254,149,11,.45);
+    border-radius: 999px;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
   }
-  .card .open-link svg { width: 14px; height: 14px; }
+  .card .open-link svg { width: 13px; height: 13px; transition: transform .18s ease; }
+  .card:hover .open-link { background: var(--pt-orange); border-color: var(--pt-orange); color: #fff; }
+  .card:hover .open-link svg { transform: translateX(2px); }
 
   /* ---------- Mobile / collapsed ---------- */
   .menu-toggle {
@@ -257,7 +658,7 @@
     background: var(--card-bg);
     color: var(--text-primary);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 4px;
     padding: 8px 10px;
     cursor: pointer;
     box-shadow: 0 2px 8px var(--card-shadow);
@@ -269,6 +670,86 @@
     background: var(--scrim);
     z-index: 40;
   }
+
+  /* ---------- Settings screen ---------- */
+  .settings-view {
+    position: absolute; inset: 0;
+    display: none;
+    overflow-y: auto;
+    background: var(--field-bg);
+  }
+  .sv { max-width: 560px; margin: 0 auto; padding: 36px 24px 64px; }
+  .sv > h2 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--text-primary); }
+  .sv > p { margin-top: 5px; font-size: 12.5px; color: var(--text-secondary); }
+  .svsec {
+    margin-top: 24px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px 18px;
+  }
+  .svsec .ssec { margin-top: 0; }
+  .savrow { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+  .sav {
+    flex-shrink: 0;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--pt-orange);
+    color: var(--pt-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 25px; font-weight: 700;
+    overflow: hidden;
+  }
+  .sav img, .avatar img, .pav img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .savbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sbtn2 {
+    font: 600 12px 'Montserrat', sans-serif;
+    padding: 8px 14px;
+    border: 1px solid var(--pt-steel);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--pt-raisin);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .sbtn2:hover { border-color: var(--pt-blue); background: #f8fafc; }
+  .sbtn2.danger { color: #c0392b; border-color: #eec5bf; }
+  .sbtn2.danger:hover { background: #fdf4f3; }
+  .snote { margin-top: 8px; font-size: 10.5px; color: var(--text-secondary); }
+  .ssec {
+    margin-top: 18px;
+    font-size: 10px; font-weight: 700; letter-spacing: .14em;
+    color: var(--pt-columbia);
+  }
+  .sfield { margin-top: 10px; }
+  .sfield label { display: block; font-size: 11.5px; font-weight: 600; color: var(--pt-raisin); margin-bottom: 5px; }
+  .sfield input {
+    width: 100%;
+    font: 13.5px 'Montserrat', sans-serif;
+    padding: 9px 12px;
+    border: 1px solid var(--pt-steel);
+    border-radius: 9px;
+    color: var(--pt-raisin);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .sfield input::placeholder { color: var(--pt-columbia); opacity: .65; }
+  .sfield input:focus { outline: none; border-color: var(--pt-blue); box-shadow: 0 0 0 3px rgba(15,27,49,.10); }
+  .smsg { min-height: 15px; margin-top: 12px; text-align: center; font-size: 11.5px; font-weight: 600; }
+  .smsg.err { color: #b3261e; }
+  .smsg.ok { color: var(--pt-green); }
+  .sbtn {
+    margin-top: 6px;
+    width: 100%;
+    position: relative; overflow: hidden;
+    font: 600 13.5px 'Montserrat', sans-serif;
+    background: var(--pt-blue);
+    color: #fff;
+    border: none; border-radius: 10px;
+    padding: 11px;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .sbtn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(15,27,49,.30); }
   @media (max-width: 860px) {
     .menu-toggle { display: flex; align-items: center; justify-content: center; }
     .sidebar {
@@ -279,6 +760,13 @@
     }
     body.nav-open .sidebar { transform: translateX(0); }
     body.nav-open .scrim { display: block; }
+    .topbar { padding: 12px 16px 12px 56px; gap: 14px; }
+    .topbar .greet p { display: none; }
+    .topbar .search { max-width: none; }
+    .banner { margin: 16px 16px 0; padding: 30px 26px; }
+    .banner h2 { font-size: 27px; }
+    .banner .sheets, .banner .wm { display: none; }
+    .field { padding: 26px 16px 44px; }
   }
 </style>
 </head>
@@ -290,81 +778,224 @@
 <div class="scrim" id="scrim"></div>
 
 <aside class="sidebar">
+  <div class="texcircle"></div>
   <div class="sidebar-brand">
-    <div class="brand-mark">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-    </div>
-    <div>
-      <h1>One Pager Builders</h1>
-      <p>Co-branded asset tools</p>
-    </div>
+    <img class="brand-full" src="assets/panterra-horizontal-reverse.svg" alt="PanTerra">
+    <img class="brand-mark" src="assets/favicon.svg" alt="">
+    <div class="portal-label">PARTNER PORTAL</div>
+    <button class="collapse-btn" id="collapseBtn" aria-label="Collapse sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+    </button>
   </div>
   <nav class="nav">
     <div class="nav-label">Navigation</div>
-    <button class="nav-item active" data-view="home">
+    <button class="nav-item active" data-view="home" title="Home">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
-      Home
+      <span class="txt">Home</span>
     </button>
-    <div class="nav-label">Builders</div>
-    <button class="nav-item" data-view="builder" data-src="Co-Branded-One-Pager-Builder.html">
-      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
-      Co-Branded
+    <button class="nav-toggle" id="secToggle" aria-expanded="true">
+      <span class="tlabel">Collateral builders</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </button>
-    <button class="nav-item" data-view="builder" data-src="Google-Workspace-One-Pager-Builder.html">
-      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-      Google Workspace
-    </button>
-    <button class="nav-item" data-view="builder" data-src="Luna-AI-One-Pager-Builder.html">
-      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-      Luna AI
-    </button>
-    <button class="nav-item" data-view="builder" data-src="Streams-AI-One-Pager-Builder.html">
-      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-      Streams AI
-    </button>
+    <div class="nav-group" id="secGroup">
+      <button class="nav-item" data-view="builder" data-src="Streams-AI-One-Pager-Builder.html" title="Streams AI">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="txt">Streams AI</span>
+      </button>
+      <button class="nav-item" data-view="builder" data-src="Luna-AI-One-Pager-Builder.html" title="Luna AI">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <span class="txt">Luna AI</span>
+      </button>
+      <button class="nav-item" data-view="builder" data-src="Google-Workspace-One-Pager-Builder.html" title="Google Workspace">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="txt">Google Workspace</span>
+      </button>
+      <button class="nav-item" data-view="builder" data-src="Co-Branded-One-Pager-Builder.html" title="Team Collaboration">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="txt">Team Collaboration</span>
+      </button>
+      <button class="nav-item" data-view="builder" data-src="Plans-Comparison-Builder.html" title="Plans Comparison">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+        <span class="txt">Plans Comparison</span>
+      </button>
+      <button class="nav-item" data-view="builder" data-src="Packaging-Pricing-Builder.html" title="Packaging &amp; Pricing">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+        <span class="txt">Packaging &amp; Pricing</span>
+      </button>
+    </div>
   </nav>
+  <div class="min-note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    <span>More tools coming soon</span>
+  </div>
   <div class="sidebar-footer">
-    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
-      <span class="icon icon-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-      <span class="icon icon-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
-      <span class="label-light">Dark mode</span>
-      <span class="label-dark">Light mode</span>
-      <span class="switch"></span>
+    <button class="nav-item" id="navSettings" type="button" title="Settings">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      <span class="txt">Settings</span>
     </button>
+
+    <div class="profile">
+      <span class="pav" id="pAvatar">P</span>
+      <div class="pinfo"><b id="pName">Partner</b><span id="pMail">—</span></div>
+      <button class="psignout" id="pSignOut" aria-label="Sign out" title="Sign out">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
   </div>
 </aside>
 
 <main class="main">
+  <header class="topbar">
+    <div class="greet">
+      <h1 id="greetTitle">Welcome to the Partner Portal</h1>
+      <p>Your workspace for co-branded collateral.</p>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="q" placeholder="Search templates, builders or partners…" autocomplete="off">
+    </div>
+    <div class="usermenu" id="userMenu">
+      <button class="uchip" id="uChip" aria-haspopup="true" aria-expanded="false">
+        <span class="avatar" id="avatar">P</span>
+      </button>
+      <div class="udrop" id="uDrop">
+        <div class="uhead">
+          <span class="avatar" id="avatar2">P</span>
+          <div class="uinfo"><b id="uFull">Partner</b><span id="uEmail">partner@demo.com</span></div>
+        </div>
+        <button class="uitem danger" id="signOutTop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </div>
+  </header>
   <div class="frame-wrap">
 
     <section class="home" id="homeView">
-      <h2>Welcome to the One Pager Builder Suite</h2>
-      <p>Select a builder from the sidebar, or choose one below to get started. Each tool helps you create a polished, co-branded one-pager.</p>
-      <div class="cards">
-        <button class="card" data-src="Co-Branded-One-Pager-Builder.html">
-          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
-          <h3>Co-Branded Builder</h3>
-          <p>Team collaboration co-branded one-pager builder for partner marketing assets.</p>
-          <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-        </button>
-        <button class="card" data-src="Google-Workspace-One-Pager-Builder.html">
-          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-          <h3>Google Workspace Builder</h3>
-          <p>Build a one-pager tailored to Google Workspace co-branded campaigns.</p>
-          <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-        </button>
-        <button class="card" data-src="Luna-AI-One-Pager-Builder.html">
-          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-          <h3>Luna AI Builder</h3>
-          <p>Create a Luna AI co-branded one-pager with partner-ready messaging.</p>
-          <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-        </button>
-        <button class="card" data-src="Streams-AI-One-Pager-Builder.html">
-          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
-          <h3>Streams AI Builder</h3>
-          <p>Generate a Streams AI co-branded one-pager for your partners.</p>
-          <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-        </button>
+      <div class="banner">
+        <div class="tex t1"></div>
+        <div class="tex t2"></div>
+        <img class="wm" src="assets/swirl-white.svg" alt="" aria-hidden="true">
+        <div class="bcopy">
+          <div class="eyebrow">Collateral Builder</div>
+          <h2>Create co-branded one-pagers in <em>minutes.</em></h2>
+          <p>Generate partner-ready collateral for Streams AI, Luna AI and our integrations — add your logo, contact details and download a polished, branded PDF.</p>
+        </div>
+        <div class="sheets" aria-hidden="true">
+          <div class="sheet back">
+            <div class="ttl"></div><div class="ttl short"></div>
+            <div class="ln w90"></div><div class="ln w75"></div><div class="ln w90"></div><div class="ln w60"></div>
+            <div class="wedge"></div>
+          </div>
+          <div class="sheet front">
+            <div class="row-top">
+              <img src="assets/swirl-color.svg" alt="">
+              <span class="ylogo"><i></i>Your Logo</span>
+            </div>
+            <div class="ttl"></div><div class="ttl short"></div>
+            <div class="ln w90"></div><div class="ln w75"></div>
+            <div class="minis"><i></i><i></i><i></i></div>
+            <div class="wedge"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" id="builders">
+        <div class="section-head">
+          <h3>Build your partner collateral</h3>
+          <span>Choose a builder, add your brand, and create a ready-to-share one-pager.</span>
+        </div>
+        <div class="cards">
+          <div class="card" tabindex="0" role="button" data-src="Streams-AI-One-Pager-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-color.svg" alt=""></div>
+            <h3>Streams AI Overview</h3>
+            <p>Generate a Streams AI co-branded one-pager for your partners.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card" tabindex="0" role="button" data-src="Luna-AI-One-Pager-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-headset-full.svg" alt=""></div>
+            <h3>Luna AI</h3>
+            <p>Create a Luna AI co-branded one-pager with partner-ready messaging.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card" tabindex="0" role="button" data-src="Google-Workspace-One-Pager-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-shield-full.svg" alt=""></div>
+            <h3>Google Workspace Integration</h3>
+            <p>Build a one-pager tailored to Google Workspace co-branded campaigns.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card" tabindex="0" role="button" data-src="Co-Branded-One-Pager-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-video-full.svg" alt=""></div>
+            <h3>Team Collaboration</h3>
+            <p>Team collaboration co-branded one-pager builder for partner marketing assets.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card" tabindex="0" role="button" data-src="Plans-Comparison-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-check-color.svg" alt=""></div>
+            <h3>Plans Comparison</h3>
+            <p>Side-by-side Streams AI plan comparison sheet — co-branded, with no pricing shown.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card" tabindex="0" role="button" data-src="Packaging-Pricing-Builder.html">
+            <div class="card-icon"><img src="assets/swirl-trending-color.svg" alt=""></div>
+            <h3>Packaging &amp; Pricing</h3>
+            <p>Packaging &amp; pricing sales sheet — co-branded Streams AI plan bundles and rates.</p>
+            <span class="open-link">Open builder <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+          </div>
+          <div class="card soon">
+            <span class="soon-badge">Soon</span>
+            <div class="card-icon"><img src="assets/swirl-color.svg" alt=""></div>
+            <h3>More builders coming soon</h3>
+            <p>We’re adding more integrations and collateral builders to expand your partner toolkit.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-view" id="settingsView">
+      <div class="sv">
+        <h2>Account settings</h2>
+        <p>Manage your profile, photo and sign-in details.</p>
+
+        <div class="svsec">
+          <div class="ssec">PROFILE</div>
+          <div class="savrow">
+            <div class="sav" id="sAv">P</div>
+            <div>
+              <div class="savbtns">
+                <button class="sbtn2" id="sUpload" type="button">Upload photo</button>
+                <button class="sbtn2 danger" id="sRemovePhoto" type="button">Remove</button>
+              </div>
+              <div class="snote">PNG or JPG — shown across the portal.</div>
+            </div>
+          </div>
+          <input type="file" id="sFile" accept="image/*" hidden>
+          <div class="sfield">
+            <label for="sName">Display name</label>
+            <input id="sName" type="text" placeholder="Your name" autocomplete="off">
+          </div>
+          <div class="sfield">
+            <label for="sEmail">Email</label>
+            <input id="sEmail" type="email" placeholder="name@panterranetworks.com" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="svsec">
+          <div class="ssec">PASSWORD</div>
+          <div class="sfield">
+            <label for="sPw1">New password</label>
+            <input id="sPw1" type="password" placeholder="Leave blank to keep current" autocomplete="new-password">
+          </div>
+          <div class="sfield">
+            <label for="sPw2">Confirm new password</label>
+            <input id="sPw2" type="password" placeholder="Repeat new password" autocomplete="new-password">
+          </div>
+          <div class="snote">Minimum 6 characters.</div>
+        </div>
+
+        <div class="smsg" id="sMsg"></div>
+        <button class="sbtn" id="sSave" type="button">Save changes</button>
       </div>
     </section>
 
@@ -375,27 +1006,120 @@
 <script>
   const frame = document.getElementById('builderFrame');
   const homeView = document.getElementById('homeView');
+  const settingsView = document.getElementById('settingsView');
+  const topbar = document.querySelector('.topbar');
   const navItems = document.querySelectorAll('.nav-item');
+
+  // Liquid-glass hover: track the cursor inside each nav item.
+  navItems.forEach(it => it.addEventListener('mousemove', e => {
+    const r = it.getBoundingClientRect();
+    it.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    it.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  }));
+
+  // Home cards — rename / open, names persisted in localStorage
+  const NAME_KEY = 'ptb-card-names';
+  const cardNames = JSON.parse(localStorage.getItem(NAME_KEY) || '{}');
+  const EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+
+  function syncNav(src, name) {
+    const nav = document.querySelector('.nav-item[data-src="' + src + '"]');
+    if (!nav) return;
+    if (name) { nav.title = name; const t = nav.querySelector('.txt'); if (t) t.textContent = name; }
+  }
+
+  document.querySelectorAll('.card[data-src]').forEach(card => {
+    const src = card.dataset.src;
+    const h3 = card.querySelector('h3');
+
+    const actions = document.createElement('span');
+    actions.className = 'card-actions';
+    actions.innerHTML =
+      '<button type="button" class="ca-btn ca-edit" title="Rename" aria-label="Rename">' + EDIT_SVG + '</button>';
+    card.append(actions);
+
+    card.addEventListener('click', e => {
+      if (e.target.closest('.card-actions, .rename-in')) return;
+      showBuilder(src);
+    });
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === card) showBuilder(src); });
+
+    actions.querySelector('.ca-edit').addEventListener('click', e => {
+      e.stopPropagation();
+      if (card.querySelector('.rename-in')) return;
+      const orig = h3.textContent;
+      const inp = document.createElement('input');
+      inp.className = 'rename-in';
+      inp.value = orig;
+      inp.maxLength = 60;
+      h3.textContent = '';
+      h3.appendChild(inp);
+      inp.focus(); inp.select();
+      const done = save => {
+        const v = inp.value.trim();
+        h3.textContent = (save && v) ? v : orig;
+        if (save && v && v !== orig) {
+          cardNames[src] = v;
+          localStorage.setItem(NAME_KEY, JSON.stringify(cardNames));
+          syncNav(src, v);
+        }
+      };
+      inp.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') { done(true); inp.blur(); }
+        if (ev.key === 'Escape') { inp.value = orig; done(false); inp.blur(); }
+      });
+      inp.addEventListener('blur', () => { if (h3.contains(inp)) done(true); });
+      inp.addEventListener('click', ev => ev.stopPropagation());
+    });
+  });
+
+  document.querySelectorAll('.card[data-src]').forEach(card => {
+    const src = card.dataset.src;
+    if (cardNames[src]) { card.querySelector('h3').textContent = cardNames[src]; syncNav(src, cardNames[src]); }
+  });
 
   function showHome() {
     frame.style.display = 'none';
     frame.src = 'about:blank';
+    frame.dataset.loaded = '';
+    settingsView.style.display = 'none';
     homeView.style.display = 'block';
+    topbar.style.display = '';
     setActive('home');
-    history.replaceState(null, '', '#home');
+    if (!/(access_token|refresh_token|code|error)=/.test(location.hash)) {
+      history.replaceState(null, '', '#home');
+    }
   }
 
   function showBuilder(src) {
     homeView.style.display = 'none';
+    settingsView.style.display = 'none';
+    topbar.style.display = 'none';
     frame.style.display = 'block';
-    if (frame.getAttribute('src') !== src) frame.src = src;
+    if (frame.dataset.loaded !== src) {
+      frame.src = src + '?v=7';
+      frame.dataset.loaded = src;
+    }
     setActive(src);
     history.replaceState(null, '', '#' + src);
   }
 
+  function showSettings() {
+    frame.style.display = 'none';
+    frame.src = 'about:blank';
+    frame.dataset.loaded = '';
+    homeView.style.display = 'none';
+    settingsView.style.display = 'block';
+    topbar.style.display = '';
+    fillSettings();
+    setActive('settings');
+    history.replaceState(null, '', '#settings');
+  }
+
   function setActive(key) {
     navItems.forEach(item => {
-      const itemKey = item.dataset.view === 'home' ? 'home' : item.dataset.src;
+      const itemKey = item.id === 'navSettings' ? 'settings'
+                    : item.dataset.view === 'home' ? 'home' : item.dataset.src;
       item.classList.toggle('active', itemKey === key);
     });
   }
@@ -403,14 +1127,34 @@
   navItems.forEach(item => {
     item.addEventListener('click', () => {
       document.body.classList.remove('nav-open');
-      if (item.dataset.view === 'home') showHome();
+      if (item.id === 'navSettings') showSettings();
+      else if (item.dataset.view === 'home') showHome();
       else showBuilder(item.dataset.src);
     });
   });
 
-  document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('click', () => showBuilder(card.dataset.src));
-  });
+  // Collateral builders section — expandable/collapsible, state persisted
+  const secToggle = document.getElementById('secToggle');
+  const secGroup = document.getElementById('secGroup');
+  function setSection(open, save) {
+    secGroup.classList.toggle('closed', !open);
+    secToggle.classList.toggle('closed', !open);
+    secToggle.setAttribute('aria-expanded', open);
+    if (save) localStorage.setItem('ptb-builders-open', open ? '1' : '0');
+  }
+  secToggle.addEventListener('click', () => setSection(secGroup.classList.contains('closed'), true));
+  setSection(localStorage.getItem('ptb-builders-open') !== '0', false);
+
+  // Sidebar collapse — full width <-> icon only, state persisted
+  function setMini(mini, save) {
+    document.body.classList.toggle('nav-mini', mini);
+    if (save) localStorage.setItem('ptb-nav-mini', mini ? '1' : '0');
+  }
+  document.getElementById('collapseBtn').addEventListener('click', () =>
+    setMini(!document.body.classList.contains('nav-mini'), true));
+  setMini(localStorage.getItem('ptb-nav-mini') === '1', false);
+
+  // (card click handlers are wired in the cards block above)
 
   document.getElementById('menuToggle').addEventListener('click', () => {
     document.body.classList.toggle('nav-open');
@@ -419,17 +1163,162 @@
     document.body.classList.remove('nav-open');
   });
 
-  // Theme toggle
-  document.getElementById('themeToggle').addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('opb-theme', next);
+  // Sign out
+  document.getElementById('signOutTop').addEventListener('click', () => PTB.signOut());
+  document.getElementById('pSignOut').addEventListener('click', () => PTB.signOut());
+
+  // Signed-in user details — topbar chip, dropdown, sidebar profile
+  function paintUser(name, full, email) {
+    const initial = name.charAt(0).toUpperCase();
+    const gt = document.getElementById('greetTitle');
+    gt.innerHTML = 'Welcome back, <em></em>';
+    gt.querySelector('em').textContent = name;
+    for (const id of ['avatar', 'avatar2', 'pAvatar', 'sAv']) {
+      const a = document.getElementById(id);
+      if (!a) continue;
+      a.dataset.initial = initial;
+      a.title = name;
+    }
+    document.getElementById('uFull').textContent = full || name;
+    document.getElementById('uEmail').textContent = email || '';
+    document.getElementById('pName').textContent = full || name;
+    document.getElementById('pMail').textContent = email || '';
+    applyPhoto();
+  }
+
+  async function refreshUser() {
+    let info = null;
+    try { info = await PTB.userInfo(); } catch (e) {}
+    const name = (info && info.name) || 'Partner';
+    if (info && info.avatar) localStorage.setItem('ptb-gphoto', info.avatar);
+    else localStorage.removeItem('ptb-gphoto');
+    paintUser(name, info && info.full, info && info.email);
+    try {
+      localStorage.setItem('ptb-uicache', JSON.stringify({
+        name: name, full: (info && info.full) || name, email: (info && info.email) || ''
+      }));
+    } catch (e) {}
+    return info;
+  }
+
+  // Paint last-known profile instantly so nothing flashes "Partner".
+  try {
+    const cu = JSON.parse(localStorage.getItem('ptb-uicache') || 'null');
+    if (cu && cu.name) paintUser(cu.name, cu.full, cu.email);
+  } catch (e) {}
+  refreshUser();
+
+  // User menu dropdown
+  (function () {
+    const menu = document.getElementById('userMenu');
+    document.getElementById('uChip').addEventListener('click', e => {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+      document.getElementById('uChip').setAttribute('aria-expanded', menu.classList.contains('open'));
+    });
+    document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.classList.remove('open'); });
+  })();
+
+
+  // Settings screen — photo, name, email, password
+  const sMsg = document.getElementById('sMsg');
+  const sAv = document.getElementById('sAv');
+  let sEmailOrig = '';
+
+  function applyPhoto() {
+    const photo = localStorage.getItem('ptb-photo') || localStorage.getItem('ptb-gphoto');
+    for (const el of [document.getElementById('avatar'), document.getElementById('avatar2'),
+                      document.getElementById('pAvatar'), sAv]) {
+      if (!el) continue;
+      if (photo) el.innerHTML = '<img src="' + photo + '" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=this.parentNode.dataset.initial||\'P\'">';
+      else el.textContent = el.dataset.initial || 'P';
+    }
+  }
+
+  function fillSettings() {
+    PTB.userInfo().then(i => {
+      if (!i) return;
+      document.getElementById('sName').value = i.full;
+      document.getElementById('sEmail').value = i.email || '';
+      sEmailOrig = i.email || '';
+      sAv.dataset.initial = (i.name || 'P').charAt(0).toUpperCase();
+      applyPhoto();
+    });
+    document.getElementById('sPw1').value = '';
+    document.getElementById('sPw2').value = '';
+    sMsg.textContent = ''; sMsg.className = 'smsg';
+  }
+
+  document.getElementById('sUpload').addEventListener('click', () => document.getElementById('sFile').click());
+  document.getElementById('sFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const s = Math.min(img.width, img.height);
+        c.width = c.height = 128;
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
+        localStorage.setItem('ptb-photo', c.toDataURL('image/png'));
+        applyPhoto();
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+    e.target.value = '';
   });
+  document.getElementById('sRemovePhoto').addEventListener('click', () => {
+    localStorage.removeItem('ptb-photo');
+    applyPhoto();
+  });
+
+  document.getElementById('sSave').addEventListener('click', async () => {
+    const name = document.getElementById('sName').value.trim();
+    const email = document.getElementById('sEmail').value.trim();
+    const p1 = document.getElementById('sPw1').value;
+    const p2 = document.getElementById('sPw2').value;
+    sMsg.className = 'smsg';
+    if (!name) { sMsg.textContent = 'Please enter a display name.'; sMsg.classList.add('err'); return; }
+    if (!/.+@.+\..+/.test(email)) { sMsg.textContent = 'Enter a valid email address.'; sMsg.classList.add('err'); return; }
+    if (p1 || p2) {
+      if (p1 !== p2) { sMsg.textContent = 'Passwords do not match.'; sMsg.classList.add('err'); return; }
+      if (p1.length < 6) { sMsg.textContent = 'Password must be at least 6 characters.'; sMsg.classList.add('err'); return; }
+    }
+    const b = document.getElementById('sSave');
+    b.disabled = true; b.textContent = 'Saving…';
+    try {
+      await PTB.updateProfile(name);
+      if (email && email !== sEmailOrig) await PTB.updateEmail(email);
+      if (p1) await PTB.updatePassword(p1);
+      sMsg.textContent = 'Saved.'; sMsg.classList.add('ok');
+      sEmailOrig = email;
+      await refreshUser();
+      applyPhoto();
+    } catch (e) {
+      sMsg.textContent = e.message || 'Could not save — try again.';
+      sMsg.classList.add('err');
+    } finally {
+      b.disabled = false; b.textContent = 'Save changes';
+    }
+  });
+
+  // Live search over the builder cards
+  document.getElementById('q').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.card[data-src]').forEach(c => {
+      c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+
 
   // Deep-link: open a builder directly via #File-Name.html
   const hash = decodeURIComponent(location.hash.slice(1));
   const known = [...document.querySelectorAll('.nav-item[data-src]')].map(i => i.dataset.src);
-  if (known.includes(hash)) showBuilder(hash); else showHome();
+  if (hash === 'settings') showSettings();
+  else if (known.includes(hash)) showBuilder(hash); else showHome();
 </script>
 </body>
 </html>
