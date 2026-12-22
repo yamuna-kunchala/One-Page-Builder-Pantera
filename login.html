@@ -10,6 +10,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
+<script>
+  // Returning from an OAuth provider? Show the loading veil before first paint
+  // so the login form never flashes behind the token check.
+  if (/access_token|refresh_token|error/.test(location.hash)) document.documentElement.classList.add('veiled');
+</script>
 <style>
   :root {
     --pt-blue: #0F1B31;
@@ -27,6 +32,29 @@
     background: var(--pt-blue);
     overflow: hidden;
   }
+
+  /* ---------- Loading veil ---------- */
+  .veil {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background:
+      radial-gradient(1100px 720px at 18% 12%, rgba(114,139,147,.22), transparent 70%),
+      radial-gradient(1000px 680px at 84% 88%, rgba(47,126,150,.18), transparent 70%),
+      var(--pt-blue);
+  }
+  html.veiled .veil { display: flex; animation: veilIn .3s ease both; }
+  @keyframes veilIn { from { opacity: 0; } to { opacity: 1; } }
+  .veil img { height: 36px; animation: veilPulse 1.6s ease-in-out infinite; }
+  @keyframes veilPulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+  .veil .ring {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.14); border-top-color: var(--pt-orange);
+    animation: veilSpin .8s linear infinite;
+  }
+  @keyframes veilSpin { to { transform: rotate(360deg); } }
+  .veil p { color: var(--pt-steel); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+  .veil p::after { content: ''; animation: veilDots 1.2s steps(4) infinite; }
+  @keyframes veilDots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 
   /* ---------- Ambient navy backdrop ---------- */
   .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -525,6 +553,12 @@
   </div>
 </div>
 
+<div class="veil" id="veil" aria-hidden="true">
+  <img src="assets/panterra-horizontal-white.svg" alt="PanTerra Networks">
+  <div class="ring"></div>
+  <p id="veilmsg">Signing you in</p>
+</div>
+
 <script>
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
@@ -538,9 +572,15 @@
     errEl.textContent = 'Access is restricted to PanTerra accounts (@panterranetworks.com).';
     errEl.style.display = 'block';
   }
+  // Loading veil — covers the screen during token checks and redirects.
+  const root = document.documentElement;
+  const showVeil = msg => { $('veilmsg').textContent = msg || 'Signing you in'; root.classList.add('veiled'); };
+  const hideVeil = () => root.classList.remove('veiled');
+
   PTB.landingCheck().then(r => {
-    if (r === 'ok' || r === 'demo') location.replace('index.html');
-    else if (r === 'rejected') domainErr();
+    if (r === 'ok' || r === 'demo') { showVeil('Welcome back — loading your builders'); location.replace('index.html'); }
+    else if (r === 'rejected') { hideVeil(); domainErr(); }
+    else hideVeil();
   });
 
   // Also honour a bounced ?err=domain from the protected pages.
@@ -562,7 +602,9 @@
     const b = $('gbtn');
     b.disabled = true; b.style.opacity = .55;
     errEl.style.display = 'none';
+    showVeil('Connecting to Google');
     PTB.signInWithGoogle().catch(e => {
+      hideVeil();
       errEl.textContent = e.message || 'Google sign-in failed — try again.';
       errEl.style.display = 'block';
       b.disabled = false; b.style.opacity = 1;
@@ -616,12 +658,14 @@
     PTB.signInWithPassword(em, pw).then(() => {
       localStorage.removeItem('ptb-auth'); // session lives in Supabase
       b.classList.add('ok');
+      showVeil('Welcome — loading builders');
       b.textContent = 'Welcome — loading builders…';
       setTimeout(() => location.replace('index.html'), 600);
     }).catch(ex => {
       // Offline/demo fallback: demo creds still work without a session.
       if (em === DEMO.em && pw === (localStorage.getItem('ptb-pw') || DEMO.pw)) {
         b.classList.add('ok');
+        showVeil('Welcome — loading builders');
         b.textContent = 'Welcome — loading builders…';
         localStorage.setItem('ptb-auth', '1');
         localStorage.setItem('ptb-email', em);

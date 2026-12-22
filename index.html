@@ -11,7 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="auth.js"></script>
 <style>html.auth-pending body{visibility:hidden}
-html.auth-pending::before{content:"";position:fixed;inset:0;background:#f8f7f5;z-index:99998}
+html.auth-pending::before{content:"";position:fixed;inset:0;background:#0F1B31;z-index:99998}
 html.auth-pending::after{content:"";position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(254,149,11,.18);border-top-color:#FE950B;z-index:99999;animation:ptbSpin .7s linear infinite}
 @keyframes ptbSpin{to{transform:rotate(360deg)}}</style>
 <script>document.documentElement.classList.add("auth-pending");PTB.requireAuth().then(function(){document.documentElement.classList.remove("auth-pending");});</script>
