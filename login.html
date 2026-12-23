@@ -615,7 +615,7 @@
       <div id="vstep" style="display:none">
         <div class="vmail">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 7 9 6 9-6"/></svg></span>
-          <span class="t">Enter the verification code we sent to your email.<br>It expires in <b>1 hour</b>.</span>
+          <span class="t">Enter the verification code we sent to your email.<br>It expires in <b>10 minutes</b>.</span>
         </div>
         <div class="otp" id="otp">
           <input class="od" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1">
@@ -786,6 +786,9 @@
         b.classList.add('ok');
         b.textContent = 'Welcome — loading builders…';
         setTimeout(() => location.replace('index.html'), 600);
+      } else if (res && res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0) {
+        // Email is already registered (GoTrue returns an empty identities list) — no code is sent.
+        fail('That email is already registered — sign in instead.');
       } else {
         // Confirmation email sent — switch to the code-entry step.
         pendingEm = em;
