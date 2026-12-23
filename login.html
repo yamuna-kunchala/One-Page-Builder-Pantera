@@ -337,6 +337,37 @@
     80% { transform: translateX(3px); }
   }
 
+  /* --- Verification-code (OTP) step --- */
+  #vstep { margin-top: 18px; animation: vstepIn .5s cubic-bezier(.2,1.1,.3,1) both; }
+  @keyframes vstepIn { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+  .vmail { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .vmail .ic { width: 42px; height: 42px; border-radius: 14px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, #fff4e8, #ffe3c6); color: #e8581a;
+    box-shadow: inset 0 0 0 1px rgba(232,88,26,.18), 0 8px 18px -9px rgba(232,88,26,.5); }
+  .vmail .ic svg { width: 20px; height: 20px; }
+  .vmail .t { font-size: 12px; color: #7d8ba3; font-weight: 600; line-height: 1.45; }
+  .vmail .t b { color: #14213d; }
+  .otp { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .otp .od { width: 46px; max-width: 48px; min-width: 0; height: 54px; flex: 1 1 0; text-align: center;
+    font-size: 22px; font-weight: 700; color: #14213d;
+    border: 1.5px solid #e3e7ef; border-radius: 14px; background: #fbfbfd;
+    outline: none; caret-color: #ff7a1a; padding: 0;
+    transition: border-color .18s, box-shadow .18s, background .18s, transform .15s; }
+  .otp .od:focus { border-color: #ff7a1a; background: #fff; transform: translateY(-2px);
+    box-shadow: 0 0 0 4px rgba(255,122,26,.15), 0 10px 20px -12px rgba(255,122,26,.55); }
+  .otp .od.full { border-color: #ccd5e2; background: #fff; }
+  .otp .otp-sep { font-weight: 700; color: #c6cddd; font-size: 18px; }
+  .otp.bad .od { border-color: #f0a49a; background: #fff7f6; animation: otpShake .45s; }
+  @keyframes otpShake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-4px); }
+    90% { transform: translateX(2px); }
+  }
+  #vres.cool { color: #a9b3c4 !important; pointer-events: none; font-weight: 600; }
+
   button.signin {
     margin-top: 16px;
     position: relative;
@@ -582,12 +613,18 @@
 
       <!-- Verification-code step (shown after sign-up sends the email) -->
       <div id="vstep" style="display:none">
-        <div class="field">
-          <label for="vcode">Verification code</label>
-          <div class="control">
-            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-            <input type="text" id="vcode" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code" style="letter-spacing:.35em;font-weight:700">
-          </div>
+        <div class="vmail">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span class="t">Enter the verification code we sent to your email.<br>It expires in <b>1 hour</b>.</span>
+        </div>
+        <div class="otp" id="otp">
+          <input class="od" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1">
+          <input class="od" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+          <input class="od" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+          <span class="otp-sep">–</span>
+          <input class="od" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+          <input class="od" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+          <input class="od" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6">
         </div>
         <button class="signin" id="vbtn" type="button">Verify &amp; sign in</button>
         <p class="signup">Didn't get the code? <a id="vres">Resend</a> &nbsp;·&nbsp; <a id="vback">Use a different email</a></p>
@@ -756,7 +793,8 @@
         $('upSub').innerHTML = 'We sent a 6-digit code to <b>' + em + '</b>';
         f2.style.display = 'none'; $('btn2').style.display = 'none'; $('upLinks').style.display = 'none';
         $('vstep').style.display = 'block';
-        $('vcode').focus();
+        digs[0].focus();
+        startResCooldown();
       }
     }).catch(ex => {
       fail(ex && ex.code === 'domain' ? ex.message : (ex && ex.message) || 'Sign-up failed — try again.');
@@ -765,23 +803,36 @@
 
   // --- Verification-code step ---
   let pendingEm = '';
+  const otp = $('otp'), digs = [...otp.querySelectorAll('.od')];
+  const otpCode = () => digs.map(d => d.value).join('');
+  let resCd = 0, resT = null;
+  const startResCooldown = () => {
+    resCd = 30; $('vres').classList.add('cool'); tickRes();
+  };
+  const tickRes = () => {
+    const r = $('vres');
+    if (resCd > 0) { r.textContent = 'Resend in ' + resCd + 's'; resCd--; resT = setTimeout(tickRes, 1000); }
+    else { r.textContent = 'Resend'; r.classList.remove('cool'); }
+  };
   $('vback').onclick = () => {
     $('vstep').style.display = 'none';
     $('upTitle').textContent = 'Create your account';
     $('upSub').textContent = 'Join the portal to start building.';
     $('f2').style.display = ''; $('btn2').style.display = ''; $('upLinks').style.display = '';
     $('err2').style.display = 'none'; $('okm').style.display = 'none';
+    digs.forEach(d => { d.value = ''; d.classList.remove('full'); });
     const b = $('btn2');
     b.disabled = false; b.style.opacity = 1; b.textContent = 'Create account';
   };
   $('vres').onclick = () => {
+    if (resCd > 0) return;
     const r = $('vres'), err2 = $('err2'), okm = $('okm');
     err2.style.display = 'none';
     r.textContent = 'Sending…';
     PTB.resendSignupCode(pendingEm).then(() => {
-      r.textContent = 'Resend';
       okm.textContent = 'New code sent — check your inbox.';
       okm.style.display = 'block';
+      startResCooldown();
     }).catch(ex => {
       r.textContent = 'Resend';
       err2.textContent = (ex && ex.message) || 'Couldn’t resend — try again.';
@@ -789,7 +840,7 @@
     });
   };
   const doVerify = () => {
-    const code = $('vcode').value.trim(), vb = $('vbtn'), err2 = $('err2'), okm = $('okm');
+    const code = otpCode(), vb = $('vbtn'), err2 = $('err2'), okm = $('okm');
     err2.style.display = 'none'; okm.style.display = 'none';
     if (code.length < 6) { err2.textContent = 'Enter the 6-digit code from the email.'; err2.style.display = 'block'; return; }
     vb.disabled = true; vb.style.opacity = .55; vb.textContent = 'Verifying…';
@@ -799,14 +850,34 @@
       setTimeout(() => location.replace('index.html'), 500);
     }).catch(ex => {
       vb.disabled = false; vb.style.opacity = 1; vb.textContent = 'Verify & sign in';
+      otp.classList.add('bad');
       err2.textContent = ex && ex.code === 'domain' ? ex.message : 'That code didn’t work — request a new one.';
       err2.style.display = 'block';
     });
   };
   $('vbtn').onclick = doVerify;
-  $('vcode').addEventListener('input', e => {
-    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
-    if (e.target.value.length === 6) doVerify();
+  digs.forEach((d, i) => {
+    d.addEventListener('input', () => {
+      otp.classList.remove('bad');
+      d.value = d.value.replace(/\D/g, '').slice(-1);
+      d.classList.toggle('full', !!d.value);
+      if (d.value && i < 5) digs[i + 1].focus();
+      if (otpCode().length === 6) doVerify();
+    });
+    d.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !d.value && i > 0) digs[i - 1].focus();
+      else if (e.key === 'ArrowLeft' && i > 0) digs[i - 1].focus();
+      else if (e.key === 'ArrowRight' && i < 5) digs[i + 1].focus();
+    });
+    d.addEventListener('focus', () => d.select());
+  });
+  otp.addEventListener('paste', e => {
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!t) return;
+    digs.forEach((d, i) => { d.value = t[i] || ''; d.classList.toggle('full', !!d.value); });
+    digs[Math.min(t.length, 5)].focus();
+    if (t.length === 6) doVerify();
   });
 </script>
 </body>
