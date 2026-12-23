@@ -14,7 +14,7 @@ var PTB = (function () {
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTczNTI3MTEsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.ys37PSh5k1clfPJetXWN42knW5di2tNCLcg2vzbkCAA';
 
   // Only accounts on these domains may sign in.
-  var ALLOWED_DOMAINS = ['panterranetworks.com', 'gmail.com']; // gmail.com is temporary — remove after testing
+  var ALLOWED_DOMAINS = ['panterranetworks.com'];
   // Explicit exceptions — demo account + whitelisted partners until
   // @panterranetworks.com accounts exist.
   var ALLOWED_EMAILS = [
