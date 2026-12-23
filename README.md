@@ -1,6 +1,6 @@
-# PanTerra Partner Builder
+# PanTerra Sales Collateral Builder
 
-A suite of co-branded one-pager builders behind a shared homepage with sidebar navigation, a card-based launcher, and light/dark theme support.
+A suite of co-branded sales-collateral builders behind a shared homepage with sidebar navigation, a card-based launcher, and light/dark theme support.
 
 ## Files
 
