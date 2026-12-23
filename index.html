@@ -569,6 +569,31 @@ html.auth-pending::after{content:"";position:fixed;left:50%;top:calc(50% - 46px)
     grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
     gap: 20px;
   }
+  .card-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 48px 24px;
+    border: 1.5px dashed var(--border);
+    border-radius: 16px;
+    background: var(--card-bg);
+  }
+  .card-empty svg {
+    width: 40px; height: 40px;
+    color: var(--text-secondary);
+    opacity: .6;
+    margin-bottom: 14px;
+  }
+  .card-empty h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .card-empty p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
   .card {
     position: relative;
     overflow: hidden;
@@ -954,6 +979,11 @@ html.auth-pending::after{content:"";position:fixed;left:50%;top:calc(50% - 46px)
             <h3>More builders coming soon</h3>
             <p>We’re adding more integrations and collateral builders to expand your partner toolkit.</p>
           </div>
+          <div class="card-empty" id="noResults" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            <h3>No builders match “<span id="noResultsQ"></span>”</h3>
+            <p>Try a different search — like “Streams”, “pricing”, or “one-pager”.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -1194,13 +1224,14 @@ html.auth-pending::after{content:"";position:fixed;left:50%;top:calc(50% - 46px)
   async function refreshUser() {
     let info = null;
     try { info = await PTB.userInfo(); } catch (e) {}
-    const name = (info && info.name) || 'Partner';
-    if (info && info.avatar) localStorage.setItem('ptb-gphoto', info.avatar);
+    if (!info) return null; // keep the last-known paint on a transient failure
+    const name = info.name || 'Partner';
+    if (info.avatar) localStorage.setItem('ptb-gphoto', info.avatar);
     else localStorage.removeItem('ptb-gphoto');
-    paintUser(name, info && info.full, info && info.email);
+    paintUser(name, info.full, info.email);
     try {
       localStorage.setItem('ptb-uicache', JSON.stringify({
-        name: name, full: (info && info.full) || name, email: (info && info.email) || ''
+        name: name, full: info.full || name, email: info.email || ''
       }));
     } catch (e) {}
     return info;
@@ -1313,9 +1344,16 @@ html.auth-pending::after{content:"";position:fixed;left:50%;top:calc(50% - 46px)
   // Live search over the builder cards
   document.getElementById('q').addEventListener('input', e => {
     const q = e.target.value.trim().toLowerCase();
+    let hits = 0;
     document.querySelectorAll('.card[data-src]').forEach(c => {
-      c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none';
+      const show = !q || c.textContent.toLowerCase().includes(q);
+      c.style.display = show ? '' : 'none';
+      if (show && q) hits++;
     });
+    document.querySelectorAll('.card.soon').forEach(c => { c.style.display = q ? 'none' : ''; });
+    const nr = document.getElementById('noResults');
+    nr.hidden = !(q && !hits);
+    if (q && !hits) document.getElementById('noResultsQ').textContent = e.target.value.trim();
   });
 
 

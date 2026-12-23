@@ -689,6 +689,8 @@
     b.disabled = true; b.style.opacity = .55;
     errEl.style.display = 'none';
     showVeil('Connecting to Google');
+    localStorage.removeItem('ptb-uicache');
+    localStorage.removeItem('ptb-gphoto');
     PTB.signInWithGoogle().catch(e => {
       hideVeil();
       errEl.textContent = e.message || 'Google sign-in failed — try again.';
@@ -743,6 +745,8 @@
     // Real Supabase sign-in first; the demo account is a real user there.
     PTB.signInWithPassword(em, pw).then(() => {
       localStorage.removeItem('ptb-auth'); // session lives in Supabase
+      localStorage.removeItem('ptb-uicache'); // drop the previous account's cached greeting
+      localStorage.removeItem('ptb-gphoto');
       b.classList.add('ok');
       showVeil('Welcome — loading builders');
       b.textContent = 'Welcome — loading builders…';
@@ -755,6 +759,8 @@
         b.textContent = 'Welcome — loading builders…';
         localStorage.setItem('ptb-auth', '1');
         localStorage.setItem('ptb-email', em);
+        localStorage.removeItem('ptb-uicache');
+        localStorage.removeItem('ptb-gphoto');
         setTimeout(() => location.replace('index.html'), 600);
       } else {
         fail(ex && ex.code === 'domain' ? ex.message : (ex && ex.message && /invalid|credentials/i.test(ex.message) ? 'Those credentials don’t match — try again.' : (ex && ex.message) || 'Sign-in failed — try again.'));

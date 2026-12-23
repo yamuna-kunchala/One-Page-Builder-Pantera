@@ -269,4 +269,30 @@ $('pv').onclick=()=>{
  document.addEventListener('keydown',esc);
 };
 fitBoxes();document.fonts.ready.then(()=>{fitBoxes();scale();paint()});scale();paint();
-</script></body></html>
+</script>
+<script>
+/* Draft autosave — restores form entries when the builder is revisited. */
+(function(){
+ var K='ptb-draft:'+location.pathname.split('/').pop();
+ var form=document.querySelector('.af');
+ if(!form)return;
+ var save=function(){
+  var o={};
+  form.querySelectorAll('input:not([type=file]),textarea,select').forEach(function(el){if(el.id)o[el.id]=el.value});
+  var d={f:o};
+  try{if(typeof logoSrc!=='undefined'&&logoSrc)d.logo=logoSrc}catch(e){}
+  try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}
+ };
+ var t;form.addEventListener('input',function(){clearTimeout(t);t=setTimeout(save,350)});
+ addEventListener('beforeunload',save);
+ var clr=document.getElementById('clr');
+ if(clr)clr.addEventListener('click',function(){try{localStorage.removeItem(K)}catch(e){}});
+ try{
+  var d=JSON.parse(localStorage.getItem(K)||'null');if(!d)return;
+  form.querySelectorAll('input:not([type=file]),textarea,select').forEach(function(el){if(el.id&&d.f&&d.f[el.id]!=null)el.value=d.f[el.id]});
+  if(d.logo){try{logoSrc=d.logo}catch(e){}}
+  if(typeof paint==='function')paint();
+ }catch(e){}
+})();
+</script>
+</body></html>
