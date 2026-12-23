@@ -133,6 +133,36 @@ var PTB = (function () {
     return res.data;
   }
 
+  // Verify the 6-digit code emailed after sign-up (GoTrue signup OTP).
+  async function verifyEmailCode(email, token) {
+    if (!client) {
+      throw new Error('Supabase is not configured yet — set SUPABASE_URL and SUPABASE_ANON_KEY in auth.js');
+    }
+    var res = await client.auth.verifyOtp({
+      email: email,
+      token: String(token || '').replace(/\s+/g, ''),
+      type: 'signup'
+    });
+    if (res.error) throw res.error;
+    var em = (res.data && res.data.user && res.data.user.email) || email;
+    if (!domainOk(em)) {
+      try { await client.auth.signOut(); } catch (e2) {}
+      var e = new Error('Access is restricted to PanTerra accounts (@panterranetworks.com).');
+      e.code = 'domain';
+      throw e;
+    }
+    return res.data;
+  }
+
+  // Resend the sign-up verification email.
+  async function resendSignupCode(email) {
+    if (!client) {
+      throw new Error('Supabase is not configured yet — set SUPABASE_URL and SUPABASE_ANON_KEY in auth.js');
+    }
+    var res = await client.auth.resend({ type: 'signup', email: email });
+    if (res.error) throw res.error;
+  }
+
   function signInWithGoogle() {
     if (!client) {
       return Promise.reject(new Error(
@@ -254,6 +284,8 @@ var PTB = (function () {
     signInWithGoogle: signInWithGoogle,
     signInWithPassword: signInWithPassword,
     signUp: signUp,
+    verifyEmailCode: verifyEmailCode,
+    resendSignupCode: resendSignupCode,
     updateProfile: updateProfile,
     updateEmail: updateEmail,
     updatePassword: updatePassword,

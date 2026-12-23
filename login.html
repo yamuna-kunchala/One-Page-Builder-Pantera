@@ -541,8 +541,8 @@
       </div>
 
       <div class="pane pane-up" id="paneUp">
-      <h2>Create your account</h2>
-      <p class="sub">Join the portal to start building.</p>
+      <h2 id="upTitle">Create your account</h2>
+      <p class="sub" id="upSub">Join the portal to start building.</p>
       <div class="err" id="err2">Something went wrong — try again.</div>
       <div class="okm" id="okm">Account created — check your inbox to confirm your email, then sign in.</div>
 
@@ -575,8 +575,23 @@
 
       <button class="signin" id="btn2" form="f2" type="submit">Create account</button>
 
+      <div id="upLinks">
       <p class="signup">Already have an account? <a id="sin">Sign in</a></p>
       <p class="note">Partner access is restricted to <b>@panterranetworks.com</b> accounts.</p>
+      </div>
+
+      <!-- Verification-code step (shown after sign-up sends the email) -->
+      <div id="vstep" style="display:none">
+        <div class="field">
+          <label for="vcode">Verification code</label>
+          <div class="control">
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            <input type="text" id="vcode" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code" style="letter-spacing:.35em;font-weight:700">
+          </div>
+        </div>
+        <button class="signin" id="vbtn" type="button">Verify &amp; sign in</button>
+        <p class="signup">Didn't get the code? <a id="vres">Resend</a> &nbsp;·&nbsp; <a id="vback">Use a different email</a></p>
+      </div>
       </div>
     </main>
   </div>
@@ -735,14 +750,63 @@
         b.textContent = 'Welcome — loading builders…';
         setTimeout(() => location.replace('index.html'), 600);
       } else {
-        b.disabled = false; b.style.opacity = 1;
-        b.textContent = 'Create account';
-        okm.style.display = 'block';
-        setTimeout(() => shell.classList.remove('up'), 2600);
+        // Confirmation email sent — switch to the code-entry step.
+        pendingEm = em;
+        $('upTitle').textContent = 'Check your inbox';
+        $('upSub').innerHTML = 'We sent a 6-digit code to <b>' + em + '</b>';
+        f2.style.display = 'none'; $('btn2').style.display = 'none'; $('upLinks').style.display = 'none';
+        $('vstep').style.display = 'block';
+        $('vcode').focus();
       }
     }).catch(ex => {
       fail(ex && ex.code === 'domain' ? ex.message : (ex && ex.message) || 'Sign-up failed — try again.');
     });
+  });
+
+  // --- Verification-code step ---
+  let pendingEm = '';
+  $('vback').onclick = () => {
+    $('vstep').style.display = 'none';
+    $('upTitle').textContent = 'Create your account';
+    $('upSub').textContent = 'Join the portal to start building.';
+    $('f2').style.display = ''; $('btn2').style.display = ''; $('upLinks').style.display = '';
+    $('err2').style.display = 'none'; $('okm').style.display = 'none';
+    const b = $('btn2');
+    b.disabled = false; b.style.opacity = 1; b.textContent = 'Create account';
+  };
+  $('vres').onclick = () => {
+    const r = $('vres'), err2 = $('err2'), okm = $('okm');
+    err2.style.display = 'none';
+    r.textContent = 'Sending…';
+    PTB.resendSignupCode(pendingEm).then(() => {
+      r.textContent = 'Resend';
+      okm.textContent = 'New code sent — check your inbox.';
+      okm.style.display = 'block';
+    }).catch(ex => {
+      r.textContent = 'Resend';
+      err2.textContent = (ex && ex.message) || 'Couldn’t resend — try again.';
+      err2.style.display = 'block';
+    });
+  };
+  const doVerify = () => {
+    const code = $('vcode').value.trim(), vb = $('vbtn'), err2 = $('err2'), okm = $('okm');
+    err2.style.display = 'none'; okm.style.display = 'none';
+    if (code.length < 6) { err2.textContent = 'Enter the 6-digit code from the email.'; err2.style.display = 'block'; return; }
+    vb.disabled = true; vb.style.opacity = .55; vb.textContent = 'Verifying…';
+    PTB.verifyEmailCode(pendingEm, code).then(() => {
+      localStorage.removeItem('ptb-auth');
+      showVeil('Welcome — loading builders');
+      setTimeout(() => location.replace('index.html'), 500);
+    }).catch(ex => {
+      vb.disabled = false; vb.style.opacity = 1; vb.textContent = 'Verify & sign in';
+      err2.textContent = ex && ex.code === 'domain' ? ex.message : 'That code didn’t work — request a new one.';
+      err2.style.display = 'block';
+    });
+  };
+  $('vbtn').onclick = doVerify;
+  $('vcode').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
+    if (e.target.value.length === 6) doVerify();
   });
 </script>
 </body>
